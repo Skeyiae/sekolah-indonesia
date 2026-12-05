@@ -13,6 +13,12 @@ DeviceTypes.Type = {
 	Server = "Server",
 }
 
+-- Cable Type Enum (Tools, not placeable devices)
+DeviceTypes.CableType = {
+	Straight = "StraightCable",
+	Crossover = "CrossoverCable",
+}
+
 -- Device Properties (Size, Color, Display Name, Default Config)
 DeviceTypes.Properties = {
 	[DeviceTypes.Type.PC] = {
@@ -85,6 +91,20 @@ DeviceTypes.Properties = {
 	},
 }
 
+-- Cable Properties (Tools for connection mode, not placeable devices)
+DeviceTypes.CableProperties = {
+	[DeviceTypes.CableType.Straight] = {
+		Name = "Straight Cable",
+		Color = Color3.fromRGB(255, 140, 0), -- Orange
+		Description = "Standard Ethernet cable for connecting devices",
+	},
+	[DeviceTypes.CableType.Crossover] = {
+		Name = "Crossover Cable",
+		Color = Color3.fromRGB(255, 50, 50), -- Red
+		Description = "Crossover cable for direct device-to-device connections",
+	},
+}
+
 -- Device Instance Structure
 DeviceTypes.Instance = {
 	ID = "", -- Unique device ID
@@ -99,6 +119,16 @@ DeviceTypes.Instance = {
 -- Helper: Get device properties by type
 function DeviceTypes:GetProperties(deviceType: string): table?
 	return self.Properties[deviceType]
+end
+
+-- Helper: Get cable properties by type
+function DeviceTypes:GetCableProperties(cableType: string): table?
+	return self.CableProperties[cableType]
+end
+
+-- Helper: Check if type is a cable
+function DeviceTypes:IsCableType(itemType: string): boolean
+	return self.CableProperties[itemType] ~= nil
 end
 
 -- Helper: Check if type is valid

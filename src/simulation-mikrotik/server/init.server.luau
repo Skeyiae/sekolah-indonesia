@@ -12,6 +12,8 @@ repeat
 until ReplicatedStorage:FindFirstChild("Shared")
 
 local DeviceManager = require(script.DeviceManager)
+local ConnectionManager = require(script.ConnectionManager)
+local NetworkSimulator = require(script.NetworkSimulator)
 local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
 
 print("[Simulation Mikrotik] Modules loaded")
@@ -38,6 +40,9 @@ Remotes.RemoveDevice.OnServerEvent:Connect(function(player, deviceID)
 	local success, message = DeviceManager:RemoveDevice(deviceID, player)
 
 	if success then
+		-- Clean up orphaned connections
+		ConnectionManager:OnDeviceRemoved(deviceID)
+		
 		-- Broadcast to all clients that device was removed
 		Remotes.DeviceRemoved:FireAllClients(deviceID)
 		print("[Server]", message)
@@ -81,10 +86,134 @@ Remotes.RequestNetworkState.OnServerEvent:Connect(function(player)
 	Remotes.NetworkState:FireClient(player, deviceList)
 end)
 
+-- Handle device data request (for configuration panel)
+Remotes.RequestDeviceData.OnServerEvent:Connect(function(player, deviceID)
+	print("[Server] Device data request from", player.Name, "for device:", deviceID)
+	
+	local device = DeviceManager:GetDevice(deviceID)
+	
+	if device then
+		-- Send device data to requesting player
+		local deviceData = {
+			ID = device.ID,
+			Type = device.Type,
+			Position = device.Position,
+			Config = device.Config,
+			Owner = device.Owner.Name,
+		}
+		Remotes.DeviceData:FireClient(player, deviceData)
+	else
+		warn("[Server] Device not found:", deviceID)
+		Remotes.DeviceData:FireClient(player, nil)
+	end
+end)
+
+-- Handle connection creation
+Remotes.CreateConnection.OnServerEvent:Connect(function(player, deviceA_ID, portA, deviceB_ID, portB, cableType)
+	print("[Server] Connection request from", player.Name)
+	
+	local deviceA = DeviceManager:GetDevice(deviceA_ID)
+	local deviceB = DeviceManager:GetDevice(deviceB_ID)
+	
+	if not deviceA or not deviceB then
+		warn("[Server] Invalid devices for connection")
+		return
+	end
+	
+	local success, message, connection = ConnectionManager:CreateConnection(
+		deviceA, portA, deviceB, portB, cableType
+	)
+	
+	if success then
+		-- Broadcast to all clients
+		Remotes.ConnectionCreated:FireAllClients(connection)
+		print("[Server]", message)
+	else
+		warn("[Server] Connection failed:", message)
+	end
+end)
+
+-- Handle connection removal
+Remotes.RemoveConnection.OnServerEvent:Connect(function(player, connectionID)
+	print("[Server] Connection removal request from", player.Name)
+	
+	local success, message = ConnectionManager:RemoveConnection(connectionID)
+	
+	if success then
+		-- Broadcast to all clients
+		Remotes.ConnectionRemoved:FireAllClients(connectionID)
+		print("[Server]", message)
+	else
+		warn("[Server] Connection removal failed:", message)
+	end
+end)
+
+-- Handle connection state request
+Remotes.RequestConnectionState.OnServerEvent:Connect(function(player)
+	print("[Server] Connection state request from", player.Name)
+	
+	local allConnections = ConnectionManager:GetAllConnections()
+	
+	-- Convert to list format
+	local connectionList = {}
+	for _, connection in pairs(allConnections) do
+		table.insert(connectionList, connection)
+	end
+	
+	Remotes.ConnectionState:FireClient(player, connectionList)
+end)
+
 -- Handle player leaving
 Players.PlayerRemoving:Connect(function(player)
 	print("[Server] Player leaving:", player.Name)
 	DeviceManager:OnPlayerRemoving(player)
+end)
+
+-- Handle ping request
+Remotes.RequestPing.OnServerEvent:Connect(function(player, sourceDeviceID, destDeviceID)
+	print("[Server] Ping request from", player.Name, "- Source:", sourceDeviceID, "Dest:", destDeviceID)
+	
+	local sourceDevice = DeviceManager:GetDevice(sourceDeviceID)
+	local destDevice = DeviceManager:GetDevice(destDeviceID)
+	
+	if not sourceDevice or not destDevice then
+		-- Send error result
+		local errorResult = {
+			Success = false,
+			SourceIP = sourceDevice and sourceDevice.Config.IP or "0.0.0.0",
+			DestIP = destDevice and destDevice.Config.IP or "0.0.0.0",
+			Path = {},
+			PathNames = {},
+			Latency = 0,
+			TTL = 0,
+			PacketsLost = 4,
+			ErrorMessage = "Device not found"
+		}
+		Remotes.PingResult:FireClient(player, errorResult)
+		warn("[Server] Ping failed: Device not found")
+		return
+	end
+	
+	-- Get all devices and connections
+	local allDevices = DeviceManager:GetAllDevices()
+	local allConnections = ConnectionManager:GetAllConnections()
+	
+	-- Simulate ping
+	local result = NetworkSimulator:SimulatePing(
+		sourceDeviceID,
+		destDeviceID,
+		allDevices,
+		allConnections
+	)
+	
+	-- Send result to client
+	Remotes.PingResult:FireClient(player, result)
+	
+	if result.Success then
+		print("[Server] Ping successful! Latency:", result.Latency, "ms")
+	else
+		print("[Server] Ping failed:", result.ErrorMessage)
+	end
 end)
 
 -- Welcome message

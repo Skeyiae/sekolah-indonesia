@@ -1,6 +1,6 @@
 # Simulation Mikrotik - Implementation Tasks (Hotbar-based System)
 
-## Phase 1: Hotbar + Basic Placement (MVP)
+## Phase 1: Hotbar + Basic Placement (MVP) ✅ COMPLETED
 
 ### Task 1: Create DeviceTypes module with device definitions
 **Description:** Define all 6 device types with their properties (size, color, default config).
@@ -109,14 +109,28 @@
 **Description:** Initialize all client systems.
 
 **Sub-tasks:**
-- [ ] Create `init.client.luau` entry point
-- [ ] Initialize HotbarUI
-- [ ] Initialize PlacementSystem
-- [ ] Initialize DeviceRaycast (for clicking devices)
+- [x] Create `init.client.luau` entry point
+- [x] Initialize HotbarUI
+- [x] Initialize PlacementSystem
+- [x] Initialize DeviceRaycast (for clicking devices)
 - [ ] Initialize CameraController
-- [ ] Listen for device sync events
+- [x] Listen for device sync events
 
 **Output:** `src/simulation-mikrotik/client/init.client.luau`
+
+---
+
+### Task 8.5: Add cables to hotbar and device interaction
+**Description:** Add straight/cross cables to hotbar slots 7-8, and add device interaction (Press E/X).
+
+**Sub-tasks:**
+- [ ] Add CableTypes to DeviceTypes (Straight, Crossover)
+- [ ] Update HotbarUI to show 8 slots (6 devices + 2 cables)
+- [ ] Add cable placement mode to PlacementSystem
+- [ ] Add proximity detection in DeviceRaycast (show "Press E to Configure")
+- [ ] Add keyboard handler (E = configure, X = remove)
+
+**Output:** Updated HotbarUI, DeviceRaycast, DeviceTypes
 
 ---
 
