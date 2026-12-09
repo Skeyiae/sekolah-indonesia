@@ -12,6 +12,9 @@
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
+      },
+      "QuizServer": {
+        "$path": "src/quiz/server"
       }
     },
 
@@ -19,6 +22,9 @@
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        },
+        "QuizClient": {
+          "$path": "src/quiz/client"
         }
       }
     },
