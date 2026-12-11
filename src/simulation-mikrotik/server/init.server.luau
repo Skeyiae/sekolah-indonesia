@@ -174,23 +174,59 @@ Remotes.RequestPing.OnServerEvent:Connect(function(player, sourceDeviceID, destD
 	print("[Server] Ping request from", player.Name, "- Source:", sourceDeviceID, "Dest:", destDeviceID)
 	
 	local sourceDevice = DeviceManager:GetDevice(sourceDeviceID)
-	local destDevice = DeviceManager:GetDevice(destDeviceID)
 	
-	if not sourceDevice or not destDevice then
+	if not sourceDevice then
 		-- Send error result
 		local errorResult = {
 			Success = false,
-			SourceIP = sourceDevice and sourceDevice.Config.IP or "0.0.0.0",
-			DestIP = destDevice and destDevice.Config.IP or "0.0.0.0",
+			SourceIP = "0.0.0.0",
+			DestIP = destDeviceID or "0.0.0.0",
 			Path = {},
 			PathNames = {},
 			Latency = 0,
 			TTL = 0,
 			PacketsLost = 4,
-			ErrorMessage = "Device not found"
+			ErrorMessage = "Source device not found"
 		}
 		Remotes.PingResult:FireClient(player, errorResult)
-		warn("[Server] Ping failed: Device not found")
+		warn("[Server] Ping failed: Source device not found")
+		return
+	end
+	
+	-- Check if destDeviceID is an IP address (string with dots)
+	local destDevice = nil
+	if type(destDeviceID) == "string" and destDeviceID:match("^%d+%.%d+%.%d+%.%d+") then
+		-- It's an IP address - find device by IP
+		print("[Server] Searching for device with IP:", destDeviceID)
+		local allDevices = DeviceManager:GetAllDevices()
+		for id, device in pairs(allDevices) do
+			if device.Config and device.Config.IP == destDeviceID then
+				destDevice = device
+				destDeviceID = id -- Update to actual device ID for NetworkSimulator
+				print("[Server] Found device with IP", destDeviceID, "- ID:", id)
+				break
+			end
+		end
+	else
+		-- It's a device ID
+		destDevice = DeviceManager:GetDevice(destDeviceID)
+	end
+	
+	if not destDevice then
+		-- Send error result
+		local errorResult = {
+			Success = false,
+			SourceIP = sourceDevice.Config.IP or "0.0.0.0",
+			DestIP = type(destDeviceID) == "string" and destDeviceID:match("^%d+%.%d+%.%d+%.%d+") and destDeviceID or "0.0.0.0",
+			Path = {},
+			PathNames = {},
+			Latency = 0,
+			TTL = 0,
+			PacketsLost = 4,
+			ErrorMessage = "Destination host unreachable - Device with IP " .. tostring(destDeviceID) .. " not found"
+		}
+		Remotes.PingResult:FireClient(player, errorResult)
+		warn("[Server] Ping failed: Destination device not found (IP:", destDeviceID, ")")
 		return
 	end
 	
