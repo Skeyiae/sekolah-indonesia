@@ -29,7 +29,7 @@ ConfigPanel_PC.ui = {
 	quickTest = nil,
 	
 	-- Inputs (Config)
-	hostInput = nil,
+	dnsInput = nil, -- DNS Server input (was hostInput)
 	ipInput = nil,
 	subnetInput = nil,
 	gatewayInput = nil,
@@ -110,7 +110,7 @@ function ConfigPanel_PC:FindUIElements()
 			self.ui.staticBtn = self.ui.configInside:FindFirstChild("Static")
 			self.ui.dhcpBtn = self.ui.configInside:FindFirstChild("DHCP")
 			self.ui.saveApplyBtn = self.ui.configInside:FindFirstChild("SaveApply")
-			self.ui.hostInput = self.ui.configInside:FindFirstChild("HostInput")
+			self.ui.dnsInput = self.ui.configInside:FindFirstChild("HostInput") -- DNS Server input
 			self.ui.ipInput = self.ui.configInside:FindFirstChild("IPInput")
 			self.ui.subnetInput = self.ui.configInside:FindFirstChild("SubnetInput")
 			self.ui.gatewayInput = self.ui.configInside:FindFirstChild("GatewayInput")
@@ -231,8 +231,8 @@ function ConfigPanel_PC:PopulateData()
 	local config = self.deviceConfig
 	
 	-- Populate inputs
-	if self.ui.hostInput then
-		self.ui.hostInput.Text = config.Hostname or "PC-01"
+	if self.ui.dnsInput then
+		self.ui.dnsInput.Text = config.DNSServer or "8.8.8.8"
 	end
 	
 	if self.ui.ipInput then
@@ -247,12 +247,13 @@ function ConfigPanel_PC:PopulateData()
 		self.ui.gatewayInput.Text = config.Gateway or "192.168.1.1"
 	end
 	
-	-- Device name
+	-- Device name (from Status frame, not DNS)
+	local hostname = config.Hostname or "PC-01"
 	if self.ui.deviceNameInput then
-		self.ui.deviceNameInput.Text = config.Hostname or "PC-01"
+		self.ui.deviceNameInput.Text = hostname
 	end
 	if self.ui.deviceNameLabel then
-		self.ui.deviceNameLabel.Text = config.Hostname or "PC-01"
+		self.ui.deviceNameLabel.Text = hostname
 	end
 	
 	-- Status Link (fake data for now)
@@ -395,10 +396,11 @@ end
 -- Save configuration
 function ConfigPanel_PC:SaveConfig()
 	local newConfig = {
-		Hostname = self.ui.hostInput and self.ui.hostInput.Text or "",
+		Hostname = self.ui.deviceNameInput and self.ui.deviceNameInput.Text or "PC-01",
 		IP = self.ui.ipInput and self.ui.ipInput.Text or "0.0.0.0",
 		SubnetMask = self.ui.subnetInput and self.ui.subnetInput.Text or "255.255.255.0",
 		Gateway = self.ui.gatewayInput and self.ui.gatewayInput.Text or "0.0.0.0",
+		DNSServer = self.ui.dnsInput and self.ui.dnsInput.Text or "8.8.8.8",
 	}
 	
 	-- Validate
@@ -407,7 +409,7 @@ function ConfigPanel_PC:SaveConfig()
 	-- Send to server
 	Remotes.UpdateDeviceConfig:FireServer(self.deviceID, newConfig)
 	
-	print("[ConfigPanel_PC] Config saved:", newConfig.Hostname, newConfig.IP)
+	print("[ConfigPanel_PC] Config saved:", newConfig.Hostname, newConfig.IP, "DNS:", newConfig.DNSServer)
 end
 
 -- Send ping
@@ -438,10 +440,8 @@ function ConfigPanel_PC:SyncDeviceName()
 		local newName = self.ui.deviceNameInput.Text
 		self.ui.deviceNameLabel.Text = newName
 		
-		-- Also update hostname input
-		if self.ui.hostInput then
-			self.ui.hostInput.Text = newName
-		end
+		-- Update device config hostname
+		self.deviceConfig.Hostname = newName
 	end
 end
 
