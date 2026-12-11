@@ -12,6 +12,8 @@ ConfigPanel_PC.panel = nil
 ConfigPanel_PC.deviceID = nil
 ConfigPanel_PC.deviceConfig = nil
 ConfigPanel_PC.currentTab = "config" -- "config" or "cli"
+ConfigPanel_PC.waitingForPing = false -- Track if waiting for ping result
+ConfigPanel_PC.pingFromCLI = false -- Track if ping was from CLI
 
 -- UI References
 ConfigPanel_PC.ui = {
@@ -497,6 +499,10 @@ function ConfigPanel_PC:SendPing()
 	-- Send ping request to server
 	self.ui.pingOutput.Text = "Pinging " .. targetIP .. "...\nPlease wait..."
 	
+	-- Mark that we're waiting for ping result (from Quick Test, not CLI)
+	self.waitingForPing = true
+	self.pingFromCLI = false
+	
 	-- Request ping test from server
 	Remotes.RequestPing:FireServer(self.deviceID, targetIP)
 	
@@ -591,9 +597,12 @@ Ethernet adapter Local Area Connection:
    
 	elseif command:match("^ping%s+(.+)") then
 		local target = command:match("^ping%s+(.+)")
+		-- Mark that ping is from CLI
+		self.waitingForPing = true
+		self.pingFromCLI = true
 		-- Request ping from server
 		Remotes.RequestPing:FireServer(self.deviceID, target)
-		return "Pinging " .. target .. "... (check Quick Test output)"
+		return "Pinging " .. target .. " with 32 bytes of data:\nPlease wait..."
 		
 	elseif command == "help" or command == "?" then
 		return [[
@@ -628,6 +637,88 @@ function ConfigPanel_PC:GenerateMACAddress(): string
 	)
 	
 	return mac
+end
+
+-- Handle ping result from server
+function ConfigPanel_PC:OnPingResult(pingResult)
+	if not self.waitingForPing then
+		return -- Not waiting for ping result
+	end
+	
+	local output = ""
+	
+	if pingResult.Success then
+		output = string.format([[Reply from %s: bytes=32 time=%.1fms TTL=%d
+Reply from %s: bytes=32 time=%.1fms TTL=%d
+Reply from %s: bytes=32 time=%.1fms TTL=%d
+Reply from %s: bytes=32 time=%.1fms TTL=%d
+
+Ping statistics for %s:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0%% loss)
+Approximate round trip times in milli-seconds:
+    Minimum = %.1fms, Maximum = %.1fms, Average = %.1fms]],
+			pingResult.DestIP, pingResult.Latency, pingResult.TTL,
+			pingResult.DestIP, pingResult.Latency + 1, pingResult.TTL,
+			pingResult.DestIP, pingResult.Latency - 0.5, pingResult.TTL,
+			pingResult.DestIP, pingResult.Latency + 0.5, pingResult.TTL,
+			pingResult.DestIP,
+			pingResult.Latency - 0.5, pingResult.Latency + 1, pingResult.Latency
+		)
+	else
+		output = string.format([[Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+
+Ping statistics for %s:
+    Packets: Sent = 4, Received = 0, Lost = 4 (100%% loss)
+
+Error: %s]],
+			pingResult.DestIP,
+			pingResult.ErrorMessage or "Unknown error"
+		)
+	end
+	
+	-- Update appropriate output
+	if self.pingFromCLI then
+		-- Update CLI output
+		if self.ui.cliOutput then
+			local hostname = self.deviceConfig.Hostname or "PC-01"
+			local prompt = "\n\nC:\\Users\\" .. hostname .. "> "
+			
+			if self.ui.cliOutput:IsA("ScrollingFrame") then
+				if self.cliOutputLabel then
+					-- Append to CLI
+					local currentText = self.cliOutputLabel.Text
+					self.cliOutputLabel.Text = currentText .. "\n" .. output .. prompt
+					-- Auto-resize and scroll
+					local textSize = game:GetService("TextService"):GetTextSize(
+						self.cliOutputLabel.Text,
+						self.cliOutputLabel.TextSize,
+						self.cliOutputLabel.Font,
+						Vector2.new(self.cliOutputLabel.AbsoluteSize.X, math.huge)
+					)
+					self.cliOutputLabel.Size = UDim2.new(1, -10, 0, textSize.Y + 20)
+					self.ui.cliOutput.CanvasSize = UDim2.new(0, 0, 0, textSize.Y + 20)
+					self.ui.cliOutput.CanvasPosition = Vector2.new(0, textSize.Y)
+				end
+			elseif self.ui.cliOutput:IsA("TextBox") then
+				local currentText = self.ui.cliOutput.Text
+				self.ui.cliOutput.Text = currentText .. "\n" .. output .. prompt
+			end
+		end
+	else
+		-- Update Quick Test output
+		if self.ui.pingOutput then
+			self.ui.pingOutput.Text = "Pinging " .. pingResult.DestIP .. " with 32 bytes of data:\n\n" .. output
+		end
+	end
+	
+	-- Reset flags
+	self.waitingForPing = false
+	self.pingFromCLI = false
+	
+	print("[ConfigPanel_PC] Ping result displayed")
 end
 
 -- Show panel

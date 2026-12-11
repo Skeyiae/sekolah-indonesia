@@ -353,48 +353,16 @@ end)
 Remotes.PingResult.OnClientEvent:Connect(function(pingResult)
 	print("[Client] Ping result received - Success:", pingResult.Success)
 	
-	-- Update PC Quick Test output if ConfigPanel_PC is active
-	local ConfigPanel_PC = require(script.ConfigPanel_PC)
-	if ConfigPanel_PC and ConfigPanel_PC.ui.pingOutput then
-		local output = ""
-		
-		if pingResult.Success then
-			output = string.format([[Pinging %s with 32 bytes of data:
-Reply from %s: bytes=32 time=%.1fms TTL=%d
-Reply from %s: bytes=32 time=%.1fms TTL=%d
-Reply from %s: bytes=32 time=%.1fms TTL=%d
-Reply from %s: bytes=32 time=%.1fms TTL=%d
-
-Ping statistics for %s:
-    Packets: Sent = 4, Received = 4, Lost = 0 (0%% loss)
-Approximate round trip times in milli-seconds:
-    Minimum = %.1fms, Maximum = %.1fms, Average = %.1fms]],
-				pingResult.DestIP,
-				pingResult.DestIP, pingResult.Latency, pingResult.TTL,
-				pingResult.DestIP, pingResult.Latency + 1, pingResult.TTL,
-				pingResult.DestIP, pingResult.Latency - 0.5, pingResult.TTL,
-				pingResult.DestIP, pingResult.Latency + 0.5, pingResult.TTL,
-				pingResult.DestIP,
-				pingResult.Latency - 0.5, pingResult.Latency + 1, pingResult.Latency
-			)
-		else
-			output = string.format([[Pinging %s with 32 bytes of data:
-Request timed out.
-Request timed out.
-Request timed out.
-Request timed out.
-
-Ping statistics for %s:
-    Packets: Sent = 4, Received = 0, Lost = 4 (100%% loss)
-
-Error: %s]],
-				pingResult.DestIP,
-				pingResult.DestIP,
-				pingResult.ErrorMessage or "Unknown error"
-			)
+	-- Try to get ConfigPanel_PC module
+	local success, ConfigPanel_PC = pcall(function()
+		return require(script.ConfigPanel_PC)
+	end)
+	
+	if success and ConfigPanel_PC then
+		-- Call OnPingResult if waiting for ping
+		if ConfigPanel_PC.waitingForPing then
+			ConfigPanel_PC:OnPingResult(pingResult)
 		end
-		
-		ConfigPanel_PC.ui.pingOutput.Text = output
 	end
 end)
 
