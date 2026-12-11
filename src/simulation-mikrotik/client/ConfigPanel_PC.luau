@@ -272,6 +272,22 @@ function ConfigPanel_PC:PopulateData()
 	if self.ui.statusConnectLabel then
 		self.ui.statusConnectLabel.Text = "Connected"
 	end
+	
+	-- CLI Welcome Message
+	if self.ui.cliOutput then
+		local hostname = config.Hostname or "PC-01"
+		local welcomeText = string.format([[
+Microsoft Windows [Version 10.0.19044]
+(c) SekolahIndonesia. All rights reserved.
+
+%s Command Prompt
+Type 'help' for available commands.
+
+C:\Users\%s>]], hostname, hostname)
+		
+		self.ui.cliOutput.Text = welcomeText
+		self.ui.cliOutput.TextYAlignment = Enum.TextYAlignment.Top
+	end
 end
 
 -- Switch tab (Config or CLI)
@@ -419,13 +435,19 @@ function ConfigPanel_PC:ExecuteCLICommand()
 		return
 	end
 	
+	local hostname = self.deviceConfig.Hostname or "PC-01"
+	local prompt = "C:\\Users\\" .. hostname .. ">"
+	
 	-- Append command to output
 	local currentOutput = self.ui.cliOutput.Text
-	local newOutput = currentOutput .. "\n> " .. command .. "\n"
+	local newOutput = currentOutput .. "\n" .. prompt .. " " .. command
 	
 	-- Execute command (simple commands for PC)
 	local result = self:ProcessCLICommand(command)
-	newOutput = newOutput .. result .. "\n"
+	newOutput = newOutput .. "\n" .. result
+	
+	-- Add new prompt at the end
+	newOutput = newOutput .. "\n\n" .. prompt .. " "
 	
 	self.ui.cliOutput.Text = newOutput
 	self.ui.cliInput.Text = ""
