@@ -114,6 +114,12 @@ function ConfigPanel_PC:FindUIElements()
 			self.ui.ipInput = self.ui.configInside:FindFirstChild("IPInput")
 			self.ui.subnetInput = self.ui.configInside:FindFirstChild("SubnetInput")
 			self.ui.gatewayInput = self.ui.configInside:FindFirstChild("GatewayInput")
+			
+			-- Disable ClearTextOnFocus immediately when found
+			if self.ui.dnsInput then self.ui.dnsInput.ClearTextOnFocus = false end
+			if self.ui.ipInput then self.ui.ipInput.ClearTextOnFocus = false end
+			if self.ui.subnetInput then self.ui.subnetInput.ClearTextOnFocus = false end
+			if self.ui.gatewayInput then self.ui.gatewayInput.ClearTextOnFocus = false end
 		end
 		
 		-- StatusLink
@@ -130,6 +136,9 @@ function ConfigPanel_PC:FindUIElements()
 			self.ui.pingInput = self.ui.quickTest:FindFirstChild("PingInput")
 			self.ui.pingOutput = self.ui.quickTest:FindFirstChild("OutputPing")
 			self.ui.sendPingBtn = self.ui.quickTest:FindFirstChild("SendPing")
+			
+			-- Disable ClearTextOnFocus
+			if self.ui.pingInput then self.ui.pingInput.ClearTextOnFocus = false end
 		end
 	end
 	
@@ -138,6 +147,9 @@ function ConfigPanel_PC:FindUIElements()
 	if statusFrame then
 		self.ui.deviceNameInput = statusFrame:FindFirstChild("DeviceName")
 		self.ui.statusConnectLabel = statusFrame:FindFirstChild("StatusConnect")
+		
+		-- Disable ClearTextOnFocus
+		if self.ui.deviceNameInput then self.ui.deviceNameInput.ClearTextOnFocus = false end
 	end
 	
 	-- DeviceName display
@@ -150,12 +162,16 @@ function ConfigPanel_PC:FindUIElements()
 	if self.ui.cliFrame then
 		self.ui.cliOutput = self.ui.cliFrame:FindFirstChild("OutputFrame")
 		self.ui.cliInput = self.ui.cliFrame:FindFirstChild("InputBox")
+		
+		-- Disable ClearTextOnFocus for CLI input
+		if self.ui.cliInput then self.ui.cliInput.ClearTextOnFocus = false end
 	end
 	
 	-- Close button
 	self.ui.closeBtn = panel:FindFirstChild("CloseButton")
 	
 	print("[ConfigPanel_PC] UI elements found")
+	print("[ConfigPanel_PC] ClearTextOnFocus disabled for all TextBox inputs")
 end
 
 -- Setup all callbacks
