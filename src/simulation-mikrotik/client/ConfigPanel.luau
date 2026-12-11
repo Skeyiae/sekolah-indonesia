@@ -9,6 +9,7 @@ local StarterGui = game:GetService("StarterGui")
 local DeviceTypes = require(ReplicatedStorage.Shared.DeviceTypes)
 local CliTerminal = require(script.Parent.CliTerminal)
 local CiscoCommandParser = require(script.Parent.CiscoCommandParser)
+local ConfigPanel_PC = require(script.Parent.ConfigPanel_PC)
 
 local ConfigPanel = {}
 ConfigPanel.gui = nil
@@ -295,6 +296,63 @@ end
 -- Create config panel (called from outside)
 function ConfigPanel:Create(deviceID, deviceType, config, onSave, onCancel)
 	print("[ConfigPanel] Create() called for:", deviceID, deviceType)
+	
+	local player = Players.LocalPlayer
+	local playerGui = player:WaitForChild("PlayerGui")
+	
+	-- **NEW: Check if device type is PC - use new UI system**
+	if deviceType == DeviceTypes.Type.PC then
+		print("[ConfigPanel] Using new ConfigPanel_PC for PC")
+		
+		-- Find and clone UI
+		local customUI, customPanel = FindCustomUI(deviceType)
+		
+		if not customUI or not customPanel then
+			warn("[ConfigPanel] Cannot create panel - UI not found for PC")
+			return nil
+		end
+		
+		-- Clone to PlayerGui
+		local success, err = pcall(function()
+			local oldUI = playerGui:FindFirstChild("ActiveConfigUI")
+			if oldUI then
+				oldUI:Destroy()
+			end
+			
+			local clonedUI = customUI:Clone()
+			clonedUI.Name = "ActiveConfigUI"
+			clonedUI.ResetOnSpawn = false
+			clonedUI.Parent = playerGui
+			
+			-- Find panel in cloned UI
+			local panelInClone = clonedUI:FindFirstChild(customPanel.Name)
+			if panelInClone then
+				-- Initialize PC-specific config panel
+				local pcPanel = ConfigPanel_PC
+				pcPanel:Init(panelInClone, deviceID, config)
+				pcPanel:Show()
+				
+				-- Store reference for cleanup
+				self.panel = panelInClone
+				self.pcPanel = pcPanel
+				self.currentDeviceType = deviceType
+				
+				print("[ConfigPanel] PC Panel created successfully")
+			else
+				warn("[ConfigPanel] Panel not found in cloned UI")
+			end
+		end)
+		
+		if not success then
+			warn("[ConfigPanel] Error creating PC panel:", err)
+			return nil
+		end
+		
+		return self
+	end
+	
+	-- **OLD SYSTEM: For other devices (Switch, Router, etc.)**
+	print("[ConfigPanel] Using legacy system for:", deviceType)
 	
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")

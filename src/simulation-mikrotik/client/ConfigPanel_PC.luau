@@ -1,0 +1,514 @@
+-- ConfigPanel_PC.luau
+-- PC Configuration Panel Handler (New UI Structure)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
+
+local ConfigPanel_PC = {}
+ConfigPanel_PC.panel = nil
+ConfigPanel_PC.deviceID = nil
+ConfigPanel_PC.deviceConfig = nil
+ConfigPanel_PC.currentTab = "config" -- "config" or "cli"
+
+-- UI References
+ConfigPanel_PC.ui = {
+	-- Main frames
+	configFrame = nil,
+	cliFrame = nil,
+	
+	-- Navbar
+	configTab = nil,
+	cliTab = nil,
+	
+	-- Config Inside
+	configInside = nil,
+	statusLink = nil,
+	quickTest = nil,
+	
+	-- Inputs (Config)
+	hostInput = nil,
+	ipInput = nil,
+	subnetInput = nil,
+	gatewayInput = nil,
+	
+	-- Buttons (Config)
+	staticBtn = nil,
+	dhcpBtn = nil,
+	saveApplyBtn = nil,
+	
+	-- Status Link (Display only)
+	portLabel = nil,
+	linkStatusLabel = nil,
+	macAddressLabel = nil,
+	
+	-- Quick Test
+	pingInput = nil,
+	pingOutput = nil,
+	sendPingBtn = nil,
+	
+	-- Status
+	deviceNameInput = nil, -- TextBox for editing
+	statusConnectLabel = nil,
+	
+	-- Device Name Display
+	deviceNameLabel = nil, -- TextLabel display
+	
+	-- CLI
+	cliOutput = nil,
+	cliInput = nil,
+	
+	-- Close
+	closeBtn = nil,
+}
+
+-- Initialize PC Config Panel
+function ConfigPanel_PC:Init(panel, deviceID, deviceConfig)
+	self.panel = panel
+	self.deviceID = deviceID
+	self.deviceConfig = deviceConfig or {}
+	
+	print("[ConfigPanel_PC] Initializing for device:", deviceID)
+	
+	-- Find all UI elements
+	self:FindUIElements()
+	
+	-- Setup callbacks
+	self:SetupCallbacks()
+	
+	-- Populate initial data
+	self:PopulateData()
+	
+	-- Show config tab by default
+	self:SwitchTab("config")
+	
+	print("[ConfigPanel_PC] Initialized successfully")
+end
+
+-- Find all UI elements
+function ConfigPanel_PC:FindUIElements()
+	local panel = self.panel
+	
+	-- Main frames
+	self.ui.configFrame = panel:FindFirstChild("ConfigFrame")
+	self.ui.cliFrame = panel:FindFirstChild("ConfigCLI")
+	
+	-- Navbar
+	local navbar = panel:FindFirstChild("Navbar")
+	if navbar then
+		self.ui.configTab = navbar:FindFirstChild("ConfigTab")
+		self.ui.cliTab = navbar:FindFirstChild("CLITab")
+	end
+	
+	-- ConfigInsideFrame
+	if self.ui.configFrame then
+		self.ui.configInside = self.ui.configFrame:FindFirstChild("ConfigInsideFrame")
+		
+		if self.ui.configInside then
+			self.ui.staticBtn = self.ui.configInside:FindFirstChild("Static")
+			self.ui.dhcpBtn = self.ui.configInside:FindFirstChild("DHCP")
+			self.ui.saveApplyBtn = self.ui.configInside:FindFirstChild("SaveApply")
+			self.ui.hostInput = self.ui.configInside:FindFirstChild("HostInput")
+			self.ui.ipInput = self.ui.configInside:FindFirstChild("IPInput")
+			self.ui.subnetInput = self.ui.configInside:FindFirstChild("SubnetInput")
+			self.ui.gatewayInput = self.ui.configInside:FindFirstChild("GatewayInput")
+		end
+		
+		-- StatusLink
+		self.ui.statusLink = self.ui.configFrame:FindFirstChild("StatusLink")
+		if self.ui.statusLink then
+			self.ui.portLabel = self.ui.statusLink:FindFirstChild("Port")
+			self.ui.linkStatusLabel = self.ui.statusLink:FindFirstChild("LinkStatus")
+			self.ui.macAddressLabel = self.ui.statusLink:FindFirstChild("MacAddress")
+		end
+		
+		-- QuickTest
+		self.ui.quickTest = self.ui.configFrame:FindFirstChild("QuickTest")
+		if self.ui.quickTest then
+			self.ui.pingInput = self.ui.quickTest:FindFirstChild("PingInput")
+			self.ui.pingOutput = self.ui.quickTest:FindFirstChild("OutputPing")
+			self.ui.sendPingBtn = self.ui.quickTest:FindFirstChild("SendPing")
+		end
+	end
+	
+	-- Status frame
+	local statusFrame = panel:FindFirstChild("Status")
+	if statusFrame then
+		self.ui.deviceNameInput = statusFrame:FindFirstChild("DeviceName")
+		self.ui.statusConnectLabel = statusFrame:FindFirstChild("StatusConnect")
+	end
+	
+	-- DeviceName display
+	local deviceNameFrame = panel:FindFirstChild("DeviceName")
+	if deviceNameFrame then
+		self.ui.deviceNameLabel = deviceNameFrame:FindFirstChild("DeviceName")
+	end
+	
+	-- CLI
+	if self.ui.cliFrame then
+		self.ui.cliOutput = self.ui.cliFrame:FindFirstChild("OutputFrame")
+		self.ui.cliInput = self.ui.cliFrame:FindFirstChild("InputBox")
+	end
+	
+	-- Close button
+	self.ui.closeBtn = panel:FindFirstChild("CloseButton")
+	
+	print("[ConfigPanel_PC] UI elements found")
+end
+
+-- Setup all callbacks
+function ConfigPanel_PC:SetupCallbacks()
+	-- Tab switching
+	if self.ui.configTab then
+		self.ui.configTab.MouseButton1Click:Connect(function()
+			self:SwitchTab("config")
+		end)
+	end
+	
+	if self.ui.cliTab then
+		self.ui.cliTab.MouseButton1Click:Connect(function()
+			self:SwitchTab("cli")
+		end)
+	end
+	
+	-- Static/DHCP mode
+	if self.ui.staticBtn then
+		self.ui.staticBtn.MouseButton1Click:Connect(function()
+			self:SetIPMode("static")
+		end)
+	end
+	
+	if self.ui.dhcpBtn then
+		self.ui.dhcpBtn.MouseButton1Click:Connect(function()
+			self:SetIPMode("dhcp")
+		end)
+	end
+	
+	-- Save & Apply
+	if self.ui.saveApplyBtn then
+		self.ui.saveApplyBtn.MouseButton1Click:Connect(function()
+			self:SaveConfig()
+		end)
+	end
+	
+	-- Quick Ping
+	if self.ui.sendPingBtn then
+		self.ui.sendPingBtn.MouseButton1Click:Connect(function()
+			self:SendPing()
+		end)
+	end
+	
+	-- Device name sync
+	if self.ui.deviceNameInput then
+		self.ui.deviceNameInput:GetPropertyChangedSignal("Text"):Connect(function()
+			self:SyncDeviceName()
+		end)
+	end
+	
+	-- Close button
+	if self.ui.closeBtn then
+		self.ui.closeBtn.MouseButton1Click:Connect(function()
+			self:Close()
+		end)
+	end
+	
+	-- CLI Input (Enter key)
+	if self.ui.cliInput then
+		self.ui.cliInput.FocusLost:Connect(function(enterPressed)
+			if enterPressed then
+				self:ExecuteCLICommand()
+			end
+		end)
+	end
+	
+	print("[ConfigPanel_PC] Callbacks setup complete")
+end
+
+-- Populate initial data
+function ConfigPanel_PC:PopulateData()
+	local config = self.deviceConfig
+	
+	-- Populate inputs
+	if self.ui.hostInput then
+		self.ui.hostInput.Text = config.Hostname or "PC-01"
+	end
+	
+	if self.ui.ipInput then
+		self.ui.ipInput.Text = config.IP or "192.168.1.100"
+	end
+	
+	if self.ui.subnetInput then
+		self.ui.subnetInput.Text = config.SubnetMask or "255.255.255.0"
+	end
+	
+	if self.ui.gatewayInput then
+		self.ui.gatewayInput.Text = config.Gateway or "192.168.1.1"
+	end
+	
+	-- Device name
+	if self.ui.deviceNameInput then
+		self.ui.deviceNameInput.Text = config.Hostname or "PC-01"
+	end
+	if self.ui.deviceNameLabel then
+		self.ui.deviceNameLabel.Text = config.Hostname or "PC-01"
+	end
+	
+	-- Status Link (fake data for now)
+	if self.ui.portLabel then
+		self.ui.portLabel.Text = "FastEthernet0"
+	end
+	if self.ui.linkStatusLabel then
+		self.ui.linkStatusLabel.Text = "100 Mbps"
+	end
+	if self.ui.macAddressLabel then
+		-- Generate fake MAC address based on device ID
+		local mac = self:GenerateMACAddress()
+		self.ui.macAddressLabel.Text = mac
+	end
+	
+	-- Status connect
+	if self.ui.statusConnectLabel then
+		self.ui.statusConnectLabel.Text = "Connected"
+	end
+end
+
+-- Switch tab (Config or CLI)
+function ConfigPanel_PC:SwitchTab(tabName: string)
+	self.currentTab = tabName
+	
+	if tabName == "config" then
+		-- Show config, hide CLI
+		if self.ui.configFrame then
+			self.ui.configFrame.Visible = true
+		end
+		if self.ui.cliFrame then
+			self.ui.cliFrame.Visible = false
+		end
+		
+		-- Tab highlight animation
+		if self.ui.configTab then
+			self:HighlightTab(self.ui.configTab, true)
+		end
+		if self.ui.cliTab then
+			self:HighlightTab(self.ui.cliTab, false)
+		end
+		
+	elseif tabName == "cli" then
+		-- Show CLI, hide config
+		if self.ui.configFrame then
+			self.ui.configFrame.Visible = false
+		end
+		if self.ui.cliFrame then
+			self.ui.cliFrame.Visible = true
+		end
+		
+		-- Tab highlight animation
+		if self.ui.configTab then
+			self:HighlightTab(self.ui.configTab, false)
+		end
+		if self.ui.cliTab then
+			self:HighlightTab(self.ui.cliTab, true)
+		end
+	end
+	
+	print("[ConfigPanel_PC] Switched to tab:", tabName)
+end
+
+-- Highlight tab with animation
+function ConfigPanel_PC:HighlightTab(tab, active: boolean)
+	local targetColor = active and Color3.fromRGB(100, 150, 255) or Color3.fromRGB(50, 50, 50)
+	local targetTransparency = active and 0.3 or 0.7
+	
+	local tween = TweenService:Create(
+		tab,
+		TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			BackgroundColor3 = targetColor,
+			BackgroundTransparency = targetTransparency
+		}
+	)
+	tween:Play()
+end
+
+-- Set IP mode (static or DHCP)
+function ConfigPanel_PC:SetIPMode(mode: string)
+	if mode == "static" then
+		-- Enable inputs
+		if self.ui.ipInput then self.ui.ipInput.TextEditable = true end
+		if self.ui.subnetInput then self.ui.subnetInput.TextEditable = true end
+		if self.ui.gatewayInput then self.ui.gatewayInput.TextEditable = true end
+		
+		print("[ConfigPanel_PC] IP mode: Static")
+		
+	elseif mode == "dhcp" then
+		-- Disable inputs (auto-configure)
+		if self.ui.ipInput then self.ui.ipInput.TextEditable = false end
+		if self.ui.subnetInput then self.ui.subnetInput.TextEditable = false end
+		if self.ui.gatewayInput then self.ui.gatewayInput.TextEditable = false end
+		
+		-- Request DHCP from server
+		-- TODO: Implement DHCP client
+		print("[ConfigPanel_PC] IP mode: DHCP (not implemented yet)")
+	end
+end
+
+-- Save configuration
+function ConfigPanel_PC:SaveConfig()
+	local newConfig = {
+		Hostname = self.ui.hostInput and self.ui.hostInput.Text or "",
+		IP = self.ui.ipInput and self.ui.ipInput.Text or "0.0.0.0",
+		SubnetMask = self.ui.subnetInput and self.ui.subnetInput.Text or "255.255.255.0",
+		Gateway = self.ui.gatewayInput and self.ui.gatewayInput.Text or "0.0.0.0",
+	}
+	
+	-- Validate
+	-- TODO: Add IP validation
+	
+	-- Send to server
+	Remotes.UpdateDeviceConfig:FireServer(self.deviceID, newConfig)
+	
+	print("[ConfigPanel_PC] Config saved:", newConfig.Hostname, newConfig.IP)
+end
+
+-- Send ping
+function ConfigPanel_PC:SendPing()
+	if not self.ui.pingInput or not self.ui.pingOutput then
+		return
+	end
+	
+	local targetIP = self.ui.pingInput.Text
+	
+	if targetIP == "" then
+		self.ui.pingOutput.Text = "Please enter target IP address"
+		return
+	end
+	
+	-- Send ping request to server
+	self.ui.pingOutput.Text = "Pinging " .. targetIP .. "...\nPlease wait..."
+	
+	-- Request ping test from server
+	Remotes.RequestPing:FireServer(self.deviceID, targetIP)
+	
+	print("[ConfigPanel_PC] Ping requested to:", targetIP)
+end
+
+-- Sync device name between input and display
+function ConfigPanel_PC:SyncDeviceName()
+	if self.ui.deviceNameInput and self.ui.deviceNameLabel then
+		local newName = self.ui.deviceNameInput.Text
+		self.ui.deviceNameLabel.Text = newName
+		
+		-- Also update hostname input
+		if self.ui.hostInput then
+			self.ui.hostInput.Text = newName
+		end
+	end
+end
+
+-- Execute CLI command
+function ConfigPanel_PC:ExecuteCLICommand()
+	if not self.ui.cliInput or not self.ui.cliOutput then
+		return
+	end
+	
+	local command = self.ui.cliInput.Text
+	
+	if command == "" then
+		return
+	end
+	
+	-- Append command to output
+	local currentOutput = self.ui.cliOutput.Text
+	local newOutput = currentOutput .. "\n> " .. command .. "\n"
+	
+	-- Execute command (simple commands for PC)
+	local result = self:ProcessCLICommand(command)
+	newOutput = newOutput .. result .. "\n"
+	
+	self.ui.cliOutput.Text = newOutput
+	self.ui.cliInput.Text = ""
+	
+	print("[ConfigPanel_PC] CLI command executed:", command)
+end
+
+-- Process CLI command (simple commands for PC)
+function ConfigPanel_PC:ProcessCLICommand(command: string): string
+	command = command:lower():match("^%s*(.-)%s*$") -- trim
+	
+	if command == "ipconfig" or command == "ifconfig" then
+		return string.format([[
+Ethernet adapter Local Area Connection:
+   IPv4 Address. . . . . . . . . : %s
+   Subnet Mask . . . . . . . . . : %s
+   Default Gateway . . . . . . . : %s
+]], self.deviceConfig.IP or "0.0.0.0",
+   self.deviceConfig.SubnetMask or "255.255.255.0",
+   self.deviceConfig.Gateway or "0.0.0.0")
+   
+	elseif command:match("^ping%s+(.+)") then
+		local target = command:match("^ping%s+(.+)")
+		-- Request ping from server
+		Remotes.RequestPing:FireServer(self.deviceID, target)
+		return "Pinging " .. target .. "... (check Quick Test output)"
+		
+	elseif command == "help" or command == "?" then
+		return [[
+Available commands:
+  ipconfig    - Display IP configuration
+  ping [ip]   - Ping target IP address
+  help        - Show this help
+]]
+	else
+		return "Unknown command: " .. command .. "\nType 'help' for available commands."
+	end
+end
+
+-- Generate MAC Address
+function ConfigPanel_PC:GenerateMACAddress(): string
+	-- Generate fake MAC based on device ID
+	local seed = 0
+	for i = 1, #self.deviceID do
+		seed = seed + string.byte(self.deviceID, i)
+	end
+	
+	math.randomseed(seed)
+	
+	local mac = string.format(
+		"%02X:%02X:%02X:%02X:%02X:%02X",
+		math.random(0, 255),
+		math.random(0, 255),
+		math.random(0, 255),
+		math.random(0, 255),
+		math.random(0, 255),
+		math.random(0, 255)
+	)
+	
+	return mac
+end
+
+-- Show panel
+function ConfigPanel_PC:Show()
+	if self.panel then
+		self.panel.Visible = true
+	end
+end
+
+-- Close panel
+function ConfigPanel_PC:Close()
+	if self.panel then
+		self.panel.Visible = false
+	end
+	print("[ConfigPanel_PC] Panel closed")
+end
+
+-- Destroy
+function ConfigPanel_PC:Destroy()
+	self:Close()
+	self.panel = nil
+	self.deviceID = nil
+	self.deviceConfig = nil
+end
+
+return ConfigPanel_PC
