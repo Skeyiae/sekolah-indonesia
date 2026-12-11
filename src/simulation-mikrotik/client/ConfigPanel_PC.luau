@@ -230,6 +230,23 @@ end
 function ConfigPanel_PC:PopulateData()
 	local config = self.deviceConfig
 	
+	-- Disable ClearTextOnFocus for all TextBox inputs (don't clear text when clicked)
+	local inputs = {
+		self.ui.dnsInput,
+		self.ui.ipInput,
+		self.ui.subnetInput,
+		self.ui.gatewayInput,
+		self.ui.deviceNameInput,
+		self.ui.pingInput,
+		self.ui.cliInput,
+	}
+	
+	for _, input in ipairs(inputs) do
+		if input and input:IsA("TextBox") then
+			input.ClearTextOnFocus = false
+		end
+	end
+	
 	-- Populate inputs
 	if self.ui.dnsInput then
 		self.ui.dnsInput.Text = config.DNSServer or "8.8.8.8"
