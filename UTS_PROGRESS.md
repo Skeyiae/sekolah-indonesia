@@ -116,17 +116,26 @@ Membuat simulator Cisco Packet Tracer untuk pembelajaran TKJ (Teknik Komputer Ja
     - "Host unreachable - no gateway configured"
     - "Network unreachable - subnet mismatch"
   - Ping UI dengan modal result
-- **Commit:** `175f7cc`
+- **Commit:** `175f7cc` (Ping system moved to PC internal CLI only as of `c5fced4`)
 - **Files:**
   - `src/simulation-mikrotik/server/NetworkSimulator.luau`
-  - `src/simulation-mikrotik/client/PingUI.luau`
-  - `PING_TEST_USAGE_GUIDE.md`
+  - ~~`src/simulation-mikrotik/client/PingUI.luau`~~ (REMOVED - ping now only from PC CLI)
+  - `PING_TEST_USAGE_GUIDE.md` (OUTDATED - ping now from PC Config Panel)
 
 ---
 
 ## 🚧 In Progress
 
-### 6. Advanced Router Configuration
+### 6. Advanced PC Configuration Panel
+- [x] PC Config Panel with tabs (Config & CLI)
+- [x] CLI terminal with Windows Command Prompt style
+- [x] Commands: ipconfig, ping, help
+- [x] Quick Ping Test in Config tab
+- [x] Device naming and MAC address display
+- [ ] Full CLI ping output display in Quick Test
+- [ ] DHCP client support
+
+### 7. Advanced Router Configuration
 - [ ] DHCP Server configuration
   - `ip dhcp pool [name]`
   - `network [network] [mask]`

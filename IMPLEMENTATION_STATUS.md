@@ -75,15 +75,17 @@ Proyek ini adalah **simulator jaringan bergaya Cisco Packet Tracer** untuk prakt
 
 ---
 
-### **Phase 4: Network Simulation & Ping Test** ✅ SELESAI (BARU!)
+### **Phase 4: Network Simulation & Ping Test** ✅ SELESAI (Updated: Ping from PC CLI only)
 
 #### **File yang Sudah Dibuat:**
 13. ✅ `NetworkSimulator.luau` - Server-side ping simulation engine
-14. ✅ `PingUI.luau` - Client-side ping test UI
+14. ~~✅ `PingUI.luau`~~ - ❌ REMOVED (c5fced4) - Ping now realistic from PC CLI only
 
 #### **Fitur yang Berfungsi:**
-- ✅ **Ping Test Button:** UI button untuk activate ping mode
-- ✅ **Device Selection:** Click source device → click destination device
+- ~~✅ **Ping Test Button:** UI button untuk activate ping mode~~ ❌ REMOVED
+- ~~✅ **Device Selection:** Click source device → click destination device~~ ❌ REMOVED
+- ✅ **Ping from PC CLI:** `ping [ip]` command dalam PC Config Panel
+- ✅ **Quick Ping Test:** Ping UI dalam PC Config tab
 - ✅ **Path Finding:** Breadth-First Search (BFS) algorithm untuk cari rute
 - ✅ **Connectivity Validation:**
   - Same subnet: Cek IP matching
@@ -247,13 +249,17 @@ Proyek ini adalah **simulator jaringan bergaya Cisco Packet Tracer** untuk prakt
 4. Press **Save** untuk simpan
 5. Press **Cancel** untuk batal
 
-### **4. Testing Ping**
-1. Click tombol **"Ping Test"** di pojok kanan atas
-2. Click source device (device pertama)
-3. Click destination device (device kedua)
-4. Result panel akan muncul:
-   - **Success:** Green ✓, latency, TTL, path
-   - **Failed:** Red ✗, error message, packet loss
+### **4. Testing Ping (From PC)**
+1. Buka PC Config Panel (dekat ke PC lalu press **E**)
+2. **Option 1 - Quick Ping (Config Tab):**
+   - Masukkan target IP di PingInput
+   - Click **SendPing**
+   - Hasil muncul di OutputPing
+3. **Option 2 - CLI Tab:**
+   - Switch ke CLI tab
+   - Ketik `ping [ip_address]`
+   - Press Enter
+   - Hasil ping muncul di CLI output
 
 ### **5. Menghapus Device**
 1. Dekat ke device
@@ -273,10 +279,11 @@ Proyek ini adalah **simulator jaringan bergaya Cisco Packet Tracer** untuk prakt
 - `HotbarUI` - Hotbar dengan 8 slots
 - `PlacementSystem` - Ghost model & placement logic
 - `DeviceRaycast` - Click detection & proximity prompts
-- `ConfigPanel` - Configuration GUI per device
+- `ConfigPanel` - Configuration GUI per device (router to device-specific panels)
+- `ConfigPanel_PC` - PC-specific config panel with CLI & Quick Test
 - `ConnectionMode` - Cable connection UI flow
 - `CableRenderer` - Visual cable rendering dengan Beams
-- `PingUI` - Ping test UI & result display
+- ~~`PingUI`~~ - ❌ REMOVED (ping now from PC CLI only)
 
 ### **Shared (Definitions):**
 - `DeviceTypes` - Device type definitions & properties
