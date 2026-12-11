@@ -266,8 +266,9 @@ function ConfigPanel_PC:ValidateIPInput(textBox)
 	local text = textBox.Text
 	local cursorPosition = textBox.CursorPosition
 	
-	-- Remove any character that is not a number or dot
-	local filtered = text:gsub("[^0-9%.]", "")
+	-- Remove any character that is not a number, dot, or slash
+	-- Allow: 0-9, . (dot), / (slash for CIDR notation)
+	local filtered = text:gsub("[^0-9%./]", "")
 	
 	-- If text changed (had invalid characters), update it
 	if filtered ~= text then
