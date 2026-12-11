@@ -285,8 +285,30 @@ Type 'help' for available commands.
 
 C:\Users\%s>]], hostname, hostname)
 		
-		self.ui.cliOutput.Text = welcomeText
-		self.ui.cliOutput.TextYAlignment = Enum.TextYAlignment.Top
+		-- Check if OutputFrame is ScrollingFrame or TextBox
+		if self.ui.cliOutput:IsA("ScrollingFrame") then
+			-- ScrollingFrame: Create TextLabel inside
+			local textLabel = Instance.new("TextLabel")
+			textLabel.Name = "OutputText"
+			textLabel.Size = UDim2.new(1, -10, 0, 1000) -- Auto-height
+			textLabel.BackgroundTransparency = 1
+			textLabel.Font = Enum.Font.RobotoMono
+			textLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+			textLabel.TextSize = 14
+			textLabel.TextXAlignment = Enum.TextXAlignment.Left
+			textLabel.TextYAlignment = Enum.TextYAlignment.Top
+			textLabel.TextWrapped = true
+			textLabel.Text = welcomeText
+			textLabel.Parent = self.ui.cliOutput
+			
+			-- Store reference
+			self.cliOutputLabel = textLabel
+			
+		elseif self.ui.cliOutput:IsA("TextBox") then
+			-- TextBox: Set text directly
+			self.ui.cliOutput.Text = welcomeText
+			self.ui.cliOutput.TextYAlignment = Enum.TextYAlignment.Top
+		end
 	end
 end
 
@@ -438,8 +460,18 @@ function ConfigPanel_PC:ExecuteCLICommand()
 	local hostname = self.deviceConfig.Hostname or "PC-01"
 	local prompt = "C:\\Users\\" .. hostname .. ">"
 	
+	-- Get current output text
+	local currentOutput = ""
+	if self.ui.cliOutput:IsA("ScrollingFrame") then
+		-- Get text from TextLabel child
+		if self.cliOutputLabel then
+			currentOutput = self.cliOutputLabel.Text
+		end
+	elseif self.ui.cliOutput:IsA("TextBox") then
+		currentOutput = self.ui.cliOutput.Text
+	end
+	
 	-- Append command to output
-	local currentOutput = self.ui.cliOutput.Text
 	local newOutput = currentOutput .. "\n" .. prompt .. " " .. command
 	
 	-- Execute command (simple commands for PC)
@@ -449,7 +481,26 @@ function ConfigPanel_PC:ExecuteCLICommand()
 	-- Add new prompt at the end
 	newOutput = newOutput .. "\n\n" .. prompt .. " "
 	
-	self.ui.cliOutput.Text = newOutput
+	-- Set output text based on type
+	if self.ui.cliOutput:IsA("ScrollingFrame") then
+		if self.cliOutputLabel then
+			self.cliOutputLabel.Text = newOutput
+			-- Auto-resize TextLabel height
+			local textSize = game:GetService("TextService"):GetTextSize(
+				newOutput,
+				self.cliOutputLabel.TextSize,
+				self.cliOutputLabel.Font,
+				Vector2.new(self.cliOutputLabel.AbsoluteSize.X, math.huge)
+			)
+			self.cliOutputLabel.Size = UDim2.new(1, -10, 0, textSize.Y + 20)
+			-- Scroll to bottom
+			self.ui.cliOutput.CanvasSize = UDim2.new(0, 0, 0, textSize.Y + 20)
+			self.ui.cliOutput.CanvasPosition = Vector2.new(0, textSize.Y)
+		end
+	elseif self.ui.cliOutput:IsA("TextBox") then
+		self.ui.cliOutput.Text = newOutput
+	end
+	
 	self.ui.cliInput.Text = ""
 	
 	print("[ConfigPanel_PC] CLI command executed:", command)
