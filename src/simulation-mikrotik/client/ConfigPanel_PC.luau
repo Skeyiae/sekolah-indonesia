@@ -141,6 +141,29 @@ function ConfigPanel_PC:FindUIElements()
 			
 			-- Disable ClearTextOnFocus
 			if self.ui.pingInput then self.ui.pingInput.ClearTextOnFocus = false end
+			
+			-- Setup OutputPing if it's a ScrollingFrame
+			if self.ui.pingOutput and self.ui.pingOutput:IsA("ScrollingFrame") then
+				-- Check if TextLabel already exists
+				local existingLabel = self.ui.pingOutput:FindFirstChild("OutputText")
+				if not existingLabel then
+					-- Create TextLabel for ping output
+					local textLabel = Instance.new("TextLabel")
+					textLabel.Name = "OutputText"
+					textLabel.Size = UDim2.new(1, -10, 0, 1000)
+					textLabel.BackgroundTransparency = 1
+					textLabel.Font = Enum.Font.RobotoMono
+					textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+					textLabel.TextSize = 14
+					textLabel.TextXAlignment = Enum.TextXAlignment.Left
+					textLabel.TextYAlignment = Enum.TextYAlignment.Top
+					textLabel.TextWrapped = true
+					textLabel.Text = ""
+					textLabel.Parent = self.ui.pingOutput
+				end
+				-- Store reference
+				self.pingOutputLabel = self.ui.pingOutput:FindFirstChild("OutputText")
+			end
 		end
 	end
 	
@@ -492,12 +515,22 @@ function ConfigPanel_PC:SendPing()
 	local targetIP = self.ui.pingInput.Text
 	
 	if targetIP == "" then
-		self.ui.pingOutput.Text = "Please enter target IP address"
+		-- Set message based on output type
+		if self.ui.pingOutput:IsA("ScrollingFrame") and self.pingOutputLabel then
+			self.pingOutputLabel.Text = "Please enter target IP address"
+		elseif self.ui.pingOutput:IsA("TextBox") then
+			self.ui.pingOutput.Text = "Please enter target IP address"
+		end
 		return
 	end
 	
 	-- Send ping request to server
-	self.ui.pingOutput.Text = "Pinging " .. targetIP .. "...\nPlease wait..."
+	local waitingMsg = "Pinging " .. targetIP .. "...\nPlease wait..."
+	if self.ui.pingOutput:IsA("ScrollingFrame") and self.pingOutputLabel then
+		self.pingOutputLabel.Text = waitingMsg
+	elseif self.ui.pingOutput:IsA("TextBox") then
+		self.ui.pingOutput.Text = waitingMsg
+	end
 	
 	-- Mark that we're waiting for ping result (from Quick Test, not CLI)
 	self.waitingForPing = true
@@ -710,7 +743,29 @@ Error: %s]],
 	else
 		-- Update Quick Test output
 		if self.ui.pingOutput then
-			self.ui.pingOutput.Text = "Pinging " .. pingResult.DestIP .. " with 32 bytes of data:\n\n" .. output
+			local fullOutput = "Pinging " .. pingResult.DestIP .. " with 32 bytes of data:\n\n" .. output
+			
+			if self.ui.pingOutput:IsA("ScrollingFrame") and self.pingOutputLabel then
+				-- Update TextLabel
+				self.pingOutputLabel.Text = fullOutput
+				
+				-- Auto-resize TextLabel height
+				local textSize = game:GetService("TextService"):GetTextSize(
+					fullOutput,
+					self.pingOutputLabel.TextSize,
+					self.pingOutputLabel.Font,
+					Vector2.new(self.pingOutputLabel.AbsoluteSize.X, math.huge)
+				)
+				self.pingOutputLabel.Size = UDim2.new(1, -10, 0, textSize.Y + 20)
+				
+				-- Update canvas size and scroll to top
+				self.ui.pingOutput.CanvasSize = UDim2.new(0, 0, 0, textSize.Y + 20)
+				self.ui.pingOutput.CanvasPosition = Vector2.new(0, 0)
+				
+			elseif self.ui.pingOutput:IsA("TextBox") then
+				-- Update TextBox directly
+				self.ui.pingOutput.Text = fullOutput
+			end
 		end
 	end
 	
