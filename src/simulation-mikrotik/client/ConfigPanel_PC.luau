@@ -239,7 +239,42 @@ function ConfigPanel_PC:SetupCallbacks()
 		end)
 	end
 	
+	-- IP validation: Only allow numbers and dots
+	local ipInputs = {
+		self.ui.ipInput,
+		self.ui.subnetInput,
+		self.ui.gatewayInput,
+		self.ui.dnsInput,
+		self.ui.pingInput,
+	}
+	
+	for _, input in ipairs(ipInputs) do
+		if input then
+			input:GetPropertyChangedSignal("Text"):Connect(function()
+				self:ValidateIPInput(input)
+			end)
+		end
+	end
+	
 	print("[ConfigPanel_PC] Callbacks setup complete")
+end
+
+-- Validate IP input (only numbers and dots allowed)
+function ConfigPanel_PC:ValidateIPInput(textBox)
+	if not textBox then return end
+	
+	local text = textBox.Text
+	local cursorPosition = textBox.CursorPosition
+	
+	-- Remove any character that is not a number or dot
+	local filtered = text:gsub("[^0-9%.]", "")
+	
+	-- If text changed (had invalid characters), update it
+	if filtered ~= text then
+		textBox.Text = filtered
+		-- Try to maintain cursor position
+		textBox.CursorPosition = math.max(1, cursorPosition - 1)
+	end
 end
 
 -- Populate initial data
