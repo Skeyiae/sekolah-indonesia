@@ -17,7 +17,6 @@ local DeviceRaycast = require(script.DeviceRaycast)
 local ConfigPanel = require(script.ConfigPanel)
 local CableRenderer = require(script.CableRenderer)
 local ConnectionMode = require(script.ConnectionMode)
-local PingUI = require(script.PingUI)
 -- local DebugConfigUI = require(script.DebugConfigUI) -- DISABLED: Using new per-device UI system
 local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
 local DeviceTypes = require(ReplicatedStorage.Shared.DeviceTypes)
@@ -35,7 +34,6 @@ ConnectionMode:Init(DeviceRaycast)
 CableRenderer:Init()
 PlacementSystem:Init(ConnectionMode)
 DeviceRaycast:Init()
-PingUI:Init()
 ConfigPanel:Init() -- Initialize config panel!
 
 -- Create hotbar with device selection callback
@@ -129,12 +127,6 @@ end)
 -- Handle device interaction
 DeviceRaycast.onDeviceClicked = function(deviceID)
 	print("[Client] Clicked device:", deviceID)
-	
-	-- Check if PingUI is active
-	if PingUI.isActive then
-		PingUI:SelectDevice(deviceID)
-		return
-	end
 	
 	-- Check if ConnectionMode is active
 	if ConnectionMode.isActive then
@@ -355,14 +347,6 @@ Remotes.ConnectionState.OnClientEvent:Connect(function(connectionList)
 			warn("[Client] Could not render cable - device models not found for connection:", connectionData.ID)
 		end
 	end
-end)
-
--- Handle ping result
-Remotes.PingResult.OnClientEvent:Connect(function(pingResult)
-	print("[Client] Ping result received - Success:", pingResult.Success)
-	
-	-- Show result panel
-	PingUI:ShowResult(pingResult)
 end)
 
 print("[Simulation Mikrotik] Client ready!")
