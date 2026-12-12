@@ -10,6 +10,7 @@ local DeviceTypes = require(ReplicatedStorage.Shared.DeviceTypes)
 local CliTerminal = require(script.Parent.CliTerminal)
 local CiscoCommandParser = require(script.Parent.CiscoCommandParser)
 local ConfigPanel_PC = require(script.Parent.ConfigPanel_PC)
+local ConfigPanel_Router = require(script.Parent.ConfigPanel_Router)
 
 local ConfigPanel = {}
 ConfigPanel.gui = nil
@@ -345,6 +346,54 @@ function ConfigPanel:Create(deviceID, deviceType, config, onSave, onCancel)
 		
 		if not success then
 			warn("[ConfigPanel] Error creating PC panel:", err)
+			return nil
+		end
+	
+	-- **NEW: Check if device type is Router - use new UI system**
+	elseif deviceType == DeviceTypes.Type.Router then
+		print("[ConfigPanel] Using new ConfigPanel_Router for Router")
+		
+		-- Find and clone UI
+		local customUI, customPanel = FindCustomUI(deviceType)
+		
+		if not customUI or not customPanel then
+			warn("[ConfigPanel] Cannot create panel - UI not found for Router")
+			return nil
+		end
+		
+		-- Clone to PlayerGui
+		local success, err = pcall(function()
+			local oldUI = playerGui:FindFirstChild("ActiveConfigUI")
+			if oldUI then
+				oldUI:Destroy()
+			end
+			
+			local clonedUI = customUI:Clone()
+			clonedUI.Name = "ActiveConfigUI"
+			clonedUI.ResetOnSpawn = false
+			clonedUI.Parent = playerGui
+			
+			-- Find panel in cloned UI
+			local panelInClone = clonedUI:FindFirstChild(customPanel.Name)
+			if panelInClone then
+				-- Initialize Router-specific config panel
+				local routerPanel = ConfigPanel_Router
+				routerPanel:Init(panelInClone, deviceID, config)
+				routerPanel:Show()
+				
+				-- Store reference for cleanup
+				self.panel = panelInClone
+				self.routerPanel = routerPanel
+				self.currentDeviceType = deviceType
+				
+				print("[ConfigPanel] Router Panel created successfully")
+			else
+				warn("[ConfigPanel] Panel not found in cloned UI")
+			end
+		end)
+		
+		if not success then
+			warn("[ConfigPanel] Error creating Router panel:", err)
 			return nil
 		end
 		
