@@ -405,6 +405,9 @@ C:\Users\%s>]], hostname, hostname)
 			self.ui.cliOutput.TextYAlignment = Enum.TextYAlignment.Top
 		end
 	end
+	
+	-- Set default IP mode to Static
+	self:SetIPMode("static")
 end
 
 -- Switch tab (Config or CLI)
@@ -473,6 +476,10 @@ function ConfigPanel_PC:SetIPMode(mode: string)
 		if self.ui.subnetInput then self.ui.subnetInput.TextEditable = true end
 		if self.ui.gatewayInput then self.ui.gatewayInput.TextEditable = true end
 		
+		-- Highlight Static button
+		self:HighlightIPModeButton(self.ui.staticBtn, true)
+		self:HighlightIPModeButton(self.ui.dhcpBtn, false)
+		
 		print("[ConfigPanel_PC] IP mode: Static")
 		
 	elseif mode == "dhcp" then
@@ -481,9 +488,59 @@ function ConfigPanel_PC:SetIPMode(mode: string)
 		if self.ui.subnetInput then self.ui.subnetInput.TextEditable = false end
 		if self.ui.gatewayInput then self.ui.gatewayInput.TextEditable = false end
 		
+		-- Highlight DHCP button
+		self:HighlightIPModeButton(self.ui.staticBtn, false)
+		self:HighlightIPModeButton(self.ui.dhcpBtn, true)
+		
 		-- Request DHCP from server
 		-- TODO: Implement DHCP client
 		print("[ConfigPanel_PC] IP mode: DHCP (not implemented yet)")
+	end
+end
+
+-- Highlight IP mode button (Static or DHCP) with gradient
+function ConfigPanel_PC:HighlightIPModeButton(button, active: boolean)
+	if not button then return end
+	
+	local targetColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(80, 80, 80)
+	local targetTransparency = active and 0 or 0.3
+	
+	-- Tween button background
+	local tween = TweenService:Create(
+		button,
+		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			BackgroundColor3 = targetColor,
+			BackgroundTransparency = targetTransparency
+		}
+	)
+	tween:Play()
+	
+	-- Add or update gradient (bottom to top fade)
+	if active then
+		local gradient = button:FindFirstChild("ButtonGradient")
+		if not gradient then
+			gradient = Instance.new("UIGradient")
+			gradient.Name = "ButtonGradient"
+			gradient.Parent = button
+		end
+		
+		-- Bottom: Bright blue, Top: Fade to darker blue
+		gradient.Color = ColorSequence.new{
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 180, 255)), -- Top (lighter)
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 122, 204))    -- Bottom (original blue)
+		}
+		gradient.Rotation = 90 -- Vertical gradient (bottom to top)
+		gradient.Transparency = NumberSequence.new{
+			NumberSequenceKeypoint.new(0, 0.5), -- Top more transparent (fade)
+			NumberSequenceKeypoint.new(1, 0)    -- Bottom solid
+		}
+	else
+		-- Remove gradient if not active
+		local gradient = button:FindFirstChild("ButtonGradient")
+		if gradient then
+			gradient:Destroy()
+		end
 	end
 end
 
