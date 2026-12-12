@@ -363,10 +363,8 @@ function ConfigPanel_PC:PopulateData()
 		self.ui.macAddressLabel.Text = mac
 	end
 	
-	-- Status connect
-	if self.ui.statusConnectLabel then
-		self.ui.statusConnectLabel.Text = "Connected"
-	end
+	-- Update connection status
+	self:UpdateConnectionStatus()
 	
 	-- CLI Welcome Message
 	if self.ui.cliOutput then
@@ -408,6 +406,50 @@ C:\Users\%s>]], hostname, hostname)
 	
 	-- Set default IP mode to Static
 	self:SetIPMode("static")
+end
+
+-- Update connection status (check if connected to other devices)
+function ConfigPanel_PC:UpdateConnectionStatus()
+	-- Request connection state from server
+	Remotes.RequestConnectionState:FireServer()
+	
+	-- Wait for response (will be handled by event listener)
+	-- For now, set default
+	if self.ui.statusConnectLabel then
+		self.ui.statusConnectLabel.Text = "Checking..."
+	end
+end
+
+-- Handle connection state update from server
+function ConfigPanel_PC:OnConnectionStateUpdate(allConnections)
+	if not self.ui.statusConnectLabel then
+		return
+	end
+	
+	-- Find connection involving this device
+	local connection = nil
+	for _, conn in pairs(allConnections) do
+		if conn.DeviceA == self.deviceID or conn.DeviceB == self.deviceID then
+			connection = conn
+			break
+		end
+	end
+	
+	if connection then
+		-- Get port number for this device
+		local port = ""
+		if connection.DeviceA == self.deviceID then
+			port = "Fa0/" .. tostring(connection.PortA)
+		else
+			port = "Fa0/" .. tostring(connection.PortB)
+		end
+		
+		self.ui.statusConnectLabel.Text = "Connected (" .. port .. ")"
+		self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(0, 255, 0) -- Green
+	else
+		self.ui.statusConnectLabel.Text = "Not Connected"
+		self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(255, 100, 100) -- Red
+	end
 end
 
 -- Switch tab (Config or CLI)

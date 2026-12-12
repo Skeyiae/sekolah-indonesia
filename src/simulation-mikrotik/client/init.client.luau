@@ -324,6 +324,21 @@ end)
 Remotes.ConnectionState.OnClientEvent:Connect(function(connectionList)
 	print("[Client] Received connection state with", #connectionList, "connections")
 	
+	-- Convert list to dictionary for easier lookup
+	local connectionsDict = {}
+	for _, conn in ipairs(connectionList) do
+		connectionsDict[conn.ID] = conn
+	end
+	
+	-- Update ConfigPanel_PC connection status if active
+	local success, ConfigPanel_PC = pcall(function()
+		return require(script.ConfigPanel_PC)
+	end)
+	
+	if success and ConfigPanel_PC and ConfigPanel_PC.deviceID then
+		ConfigPanel_PC:OnConnectionStateUpdate(connectionsDict)
+	end
+	
 	for _, connectionData in ipairs(connectionList) do
 		print(
 			"  - Connection:",
