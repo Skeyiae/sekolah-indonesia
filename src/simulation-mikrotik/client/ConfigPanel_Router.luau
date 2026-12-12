@@ -101,12 +101,15 @@ function ConfigPanel_Router:Init(panel, deviceID, deviceConfig)
 	self:PopulateData()
 	
 	-- Set default interface to Giga0
+	print("[ConfigPanel_Router] Setting default interface to Giga0")
 	self:SwitchInterface("Giga0")
 	
 	-- Set default page to Page 1
+	print("[ConfigPanel_Router] Setting default page to Page1")
 	self:SwitchPage("page1")
 	
 	-- Set default power to OFF
+	print("[ConfigPanel_Router] Setting default power to OFF")
 	self:SetPower(false)
 	
 	print("[ConfigPanel_Router] Initialized successfully")
@@ -122,12 +125,25 @@ function ConfigPanel_Router:FindUIElements()
 		local giga0Frame = self.ui.sideFrame:FindFirstChild("GigabitEthernet0")
 		local giga1Frame = self.ui.sideFrame:FindFirstChild("GigabitEthernet1")
 		
+		print("[ConfigPanel_Router] Giga0 Frame found:", giga0Frame ~= nil)
+		print("[ConfigPanel_Router] Giga1 Frame found:", giga1Frame ~= nil)
+		
 		if giga0Frame then
 			self.ui.giga0Btn = giga0Frame:FindFirstChildOfClass("TextButton")
+			print("[ConfigPanel_Router] Giga0 Button found:", self.ui.giga0Btn ~= nil)
+			if self.ui.giga0Btn then
+				print("[ConfigPanel_Router] Giga0 Button name:", self.ui.giga0Btn.Name)
+			end
 		end
 		if giga1Frame then
 			self.ui.giga1Btn = giga1Frame:FindFirstChildOfClass("TextButton")
+			print("[ConfigPanel_Router] Giga1 Button found:", self.ui.giga1Btn ~= nil)
+			if self.ui.giga1Btn then
+				print("[ConfigPanel_Router] Giga1 Button name:", self.ui.giga1Btn.Name)
+			end
 		end
+	else
+		warn("[ConfigPanel_Router] SideFrame not found!")
 	end
 	
 	-- ConfigFrame (Page 1)
@@ -211,15 +227,23 @@ end
 function ConfigPanel_Router:SetupCallbacks()
 	-- Side Frame interface switching
 	if self.ui.giga0Btn then
+		print("[ConfigPanel_Router] Setting up Giga0 button callback")
 		self.ui.giga0Btn.MouseButton1Click:Connect(function()
+			print("[ConfigPanel_Router] Giga0 button clicked!")
 			self:SwitchInterface("Giga0")
 		end)
+	else
+		warn("[ConfigPanel_Router] Giga0 button not found - cannot setup callback")
 	end
 	
 	if self.ui.giga1Btn then
+		print("[ConfigPanel_Router] Setting up Giga1 button callback")
 		self.ui.giga1Btn.MouseButton1Click:Connect(function()
+			print("[ConfigPanel_Router] Giga1 button clicked!")
 			self:SwitchInterface("Giga1")
 		end)
+	else
+		warn("[ConfigPanel_Router] Giga1 button not found - cannot setup callback")
 	end
 	
 	-- Page navigation (in ConfigFrame)
