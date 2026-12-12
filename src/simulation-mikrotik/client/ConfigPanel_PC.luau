@@ -416,7 +416,8 @@ function ConfigPanel_PC:UpdateConnectionStatus()
 	-- Wait for response (will be handled by event listener)
 	-- For now, set default
 	if self.ui.statusConnectLabel then
-		self.ui.statusConnectLabel.Text = "Checking..."
+		self.ui.statusConnectLabel.Text = "Status: Checking..."
+		self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 	end
 end
 
@@ -444,12 +445,13 @@ function ConfigPanel_PC:OnConnectionStateUpdate(allConnections)
 			port = "Fa0/" .. tostring(connection.PortB)
 		end
 		
-		self.ui.statusConnectLabel.Text = "Connected (" .. port .. ")"
-		self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(0, 255, 0) -- Green
+		self.ui.statusConnectLabel.Text = "Status: Connected (" .. port .. ")"
 	else
-		self.ui.statusConnectLabel.Text = "Not Connected"
-		self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(255, 100, 100) -- Red
+		self.ui.statusConnectLabel.Text = "Status: Not Connected"
 	end
+	
+	-- Always white text
+	self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 end
 
 -- Switch tab (Config or CLI)
