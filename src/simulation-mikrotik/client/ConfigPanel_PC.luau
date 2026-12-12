@@ -498,31 +498,46 @@ function ConfigPanel_PC:SetIPMode(mode: string)
 	end
 end
 
--- Highlight IP mode button (Static or DHCP) with border/stroke
+-- Highlight IP mode button (Static or DHCP) with UIStroke
 function ConfigPanel_PC:HighlightIPModeButton(button, active: boolean)
 	if not button then return end
 	
-	-- Active: Blue border, transparent background
-	-- Inactive: Gray, more transparent
-	local borderColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(100, 100, 100)
-	local borderSize = active and 3 or 1
-	local bgTransparency = active and 0.9 or 0.95
+	-- Find UIStroke inside the button
+	local uiStroke = button:FindFirstChildOfClass("UIStroke")
+	
+	if not uiStroke then
+		warn("[ConfigPanel_PC] UIStroke not found in button:", button.Name)
+		return
+	end
+	
+	-- Active: Blue stroke, white text
+	-- Inactive: Gray stroke, gray text
+	local strokeColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(100, 100, 100)
+	local strokeThickness = active and 3 or 1
 	local textColor = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
 	
-	-- Tween button properties
-	local tween = TweenService:Create(
+	-- Tween UIStroke and text color
+	local strokeTween = TweenService:Create(
+		uiStroke,
+		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			Color = strokeColor,
+			Thickness = strokeThickness
+		}
+	)
+	
+	local textTween = TweenService:Create(
 		button,
 		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{
-			BorderColor3 = borderColor,
-			BorderSizePixel = borderSize,
-			BackgroundTransparency = bgTransparency,
 			TextColor3 = textColor
 		}
 	)
-	tween:Play()
 	
-	-- Remove any gradient (we don't need it anymore)
+	strokeTween:Play()
+	textTween:Play()
+	
+	-- Remove any gradient (we don't need it)
 	local gradient = button:FindFirstChild("ButtonGradient")
 	if gradient then
 		gradient:Destroy()
