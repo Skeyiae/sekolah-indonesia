@@ -302,7 +302,7 @@ function ConfigPanel:Create(deviceID, deviceType, config, onSave, onCancel)
 	local playerGui = player:WaitForChild("PlayerGui")
 	
 	-- **NEW: Check if device type is PC - use new UI system**
-	if deviceType == DeviceTypes.Type.PC then
+	if deviceType == DeviceTypes.Type.PC or deviceType == "PC" then
 		print("[ConfigPanel] Using new ConfigPanel_PC for PC")
 		
 		-- Find and clone UI
@@ -348,9 +348,11 @@ function ConfigPanel:Create(deviceID, deviceType, config, onSave, onCancel)
 			warn("[ConfigPanel] Error creating PC panel:", err)
 			return nil
 		end
+		
+		return self
 	
 	-- **NEW: Check if device type is Router - use new UI system**
-	elseif deviceType == DeviceTypes.Type.Router then
+	elseif deviceType == DeviceTypes.Type.Router or deviceType == "Router" then
 		print("[ConfigPanel] Using new ConfigPanel_Router for Router")
 		
 		-- Find and clone UI
