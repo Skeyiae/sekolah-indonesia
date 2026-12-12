@@ -367,11 +367,16 @@ end
 function ConfigPanel_Router:HighlightInterfaceButton(button, active: boolean)
 	if not button then return end
 	
+	-- Get the parent Frame (GigabitEthernet0 or GigabitEthernet1)
+	local frame = button.Parent
+	if not frame then return end
+	
 	local targetColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(50, 50, 50)
 	local targetTransparency = active and 0.3 or 0.7
 	
+	-- Tween the Frame, not the button
 	local tween = TweenService:Create(
-		button,
+		frame,
 		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{
 			BackgroundColor3 = targetColor,
@@ -470,7 +475,7 @@ function ConfigPanel_Router:HighlightPowerButton(button, active: boolean)
 	if not uiStroke then return end
 	
 	local strokeColor = active and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(100, 100, 100)
-	local strokeThickness = active and 3 or 1
+	local strokeThickness = active and 2 or 1 -- Smaller thickness (was 3)
 	
 	local tween = TweenService:Create(
 		uiStroke,
