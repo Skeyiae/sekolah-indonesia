@@ -503,15 +503,17 @@ function ConfigPanel_PC:HighlightIPModeButton(button, active: boolean)
 	if not button then return end
 	
 	local targetColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(80, 80, 80)
-	local targetTransparency = active and 0 or 0.3
+	local targetTransparency = active and 0.2 or 0.5
+	local textColor = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
 	
-	-- Tween button background
+	-- Tween button background and text color
 	local tween = TweenService:Create(
 		button,
 		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{
 			BackgroundColor3 = targetColor,
-			BackgroundTransparency = targetTransparency
+			BackgroundTransparency = targetTransparency,
+			TextColor3 = textColor
 		}
 	)
 	tween:Play()
@@ -532,8 +534,8 @@ function ConfigPanel_PC:HighlightIPModeButton(button, active: boolean)
 		}
 		gradient.Rotation = 90 -- Vertical gradient (bottom to top)
 		gradient.Transparency = NumberSequence.new{
-			NumberSequenceKeypoint.new(0, 0.5), -- Top more transparent (fade)
-			NumberSequenceKeypoint.new(1, 0)    -- Bottom solid
+			NumberSequenceKeypoint.new(0, 0.7), -- Top more transparent (fade more)
+			NumberSequenceKeypoint.new(1, 0.3)  -- Bottom less transparent
 		}
 	else
 		-- Remove gradient if not active
