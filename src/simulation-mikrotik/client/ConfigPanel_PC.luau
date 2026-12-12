@@ -498,51 +498,34 @@ function ConfigPanel_PC:SetIPMode(mode: string)
 	end
 end
 
--- Highlight IP mode button (Static or DHCP) with gradient
+-- Highlight IP mode button (Static or DHCP) with border/stroke
 function ConfigPanel_PC:HighlightIPModeButton(button, active: boolean)
 	if not button then return end
 	
-	local targetColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(80, 80, 80)
-	local targetTransparency = active and 0.2 or 0.5
+	-- Active: Blue border, transparent background
+	-- Inactive: Gray, more transparent
+	local borderColor = active and Color3.fromRGB(0, 122, 204) or Color3.fromRGB(100, 100, 100)
+	local borderSize = active and 3 or 1
+	local bgTransparency = active and 0.9 or 0.95
 	local textColor = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
 	
-	-- Tween button background and text color
+	-- Tween button properties
 	local tween = TweenService:Create(
 		button,
 		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{
-			BackgroundColor3 = targetColor,
-			BackgroundTransparency = targetTransparency,
+			BorderColor3 = borderColor,
+			BorderSizePixel = borderSize,
+			BackgroundTransparency = bgTransparency,
 			TextColor3 = textColor
 		}
 	)
 	tween:Play()
 	
-	-- Add or update gradient (bottom to top fade)
-	if active then
-		local gradient = button:FindFirstChild("ButtonGradient")
-		if not gradient then
-			gradient = Instance.new("UIGradient")
-			gradient.Name = "ButtonGradient"
-			gradient.Parent = button
-		end
-		
-		-- Bottom: Bright blue, Top: Fade to darker blue
-		gradient.Color = ColorSequence.new{
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 180, 255)), -- Top (lighter)
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 122, 204))    -- Bottom (original blue)
-		}
-		gradient.Rotation = 90 -- Vertical gradient (bottom to top)
-		gradient.Transparency = NumberSequence.new{
-			NumberSequenceKeypoint.new(0, 0.7), -- Top more transparent (fade more)
-			NumberSequenceKeypoint.new(1, 0.3)  -- Bottom less transparent
-		}
-	else
-		-- Remove gradient if not active
-		local gradient = button:FindFirstChild("ButtonGradient")
-		if gradient then
-			gradient:Destroy()
-		end
+	-- Remove any gradient (we don't need it anymore)
+	local gradient = button:FindFirstChild("ButtonGradient")
+	if gradient then
+		gradient:Destroy()
 	end
 end
 
