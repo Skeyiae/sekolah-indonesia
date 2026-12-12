@@ -13,11 +13,18 @@ ConfigPanel_Router.deviceID = nil
 ConfigPanel_Router.deviceConfig = nil
 ConfigPanel_Router.currentInterface = "Giga0" -- "Giga0" or "Giga1"
 ConfigPanel_Router.currentPage = "page1" -- "page1" or "page2"
+ConfigPanel_Router.currentTab = "config" -- "config" or "cli"
 ConfigPanel_Router.routerPowerOn = false
 ConfigPanel_Router.staticRoutes = {} -- {route1, route2}
+ConfigPanel_Router.cliOutputLabel = nil -- Reference to CLI TextLabel in ScrollingFrame
 
 -- UI References
 ConfigPanel_Router.ui = {
+	-- Navbar
+	navbar = nil,
+	configTab = nil,
+	cliTab = nil,
+	
 	-- Side Frame
 	sideFrame = nil,
 	giga0Btn = nil,
@@ -26,6 +33,11 @@ ConfigPanel_Router.ui = {
 	-- Config Frames (Pages)
 	configFrame = nil, -- Page 1
 	configFrame1 = nil, -- Page 2
+	
+	-- CLI Frame
+	configCLI = nil,
+	cliOutput = nil,
+	cliInput = nil,
 	
 	-- Page Navigation (in both frames)
 	page1BtnInFrame = nil,
@@ -108,6 +120,10 @@ function ConfigPanel_Router:Init(panel, deviceID, deviceConfig)
 	print("[ConfigPanel_Router] Setting default page to Page1")
 	self:SwitchPage("page1")
 	
+	-- Set default tab to Config
+	print("[ConfigPanel_Router] Setting default tab to Config")
+	self:SwitchTab("config")
+	
 	-- Set default power to OFF
 	print("[ConfigPanel_Router] Setting default power to OFF")
 	self:SetPower(false)
@@ -118,6 +134,13 @@ end
 -- Find all UI elements
 function ConfigPanel_Router:FindUIElements()
 	local panel = self.panel
+	
+	-- Navbar
+	self.ui.navbar = panel:FindFirstChild("Navbar")
+	if self.ui.navbar then
+		self.ui.configTab = self.ui.navbar:FindFirstChild("ConfigTab")
+		self.ui.cliTab = self.ui.navbar:FindFirstChild("CLITab")
+	end
 	
 	-- Side Frame
 	self.ui.sideFrame = panel:FindFirstChild("SideFrame")
@@ -144,6 +167,38 @@ function ConfigPanel_Router:FindUIElements()
 		end
 	else
 		warn("[ConfigPanel_Router] SideFrame not found!")
+	end
+	
+	-- CLI Frame
+	self.ui.configCLI = panel:FindFirstChild("ConfigCLI")
+	if self.ui.configCLI then
+		self.ui.cliOutput = self.ui.configCLI:FindFirstChild("OutputFrame")
+		self.ui.cliInput = self.ui.configCLI:FindFirstChild("InputBox")
+		
+		-- Setup CLI output (ScrollingFrame with TextLabel)
+		if self.ui.cliOutput and self.ui.cliOutput:IsA("ScrollingFrame") then
+			local existingLabel = self.ui.cliOutput:FindFirstChild("OutputText")
+			if not existingLabel then
+				local textLabel = Instance.new("TextLabel")
+				textLabel.Name = "OutputText"
+				textLabel.Size = UDim2.new(1, -10, 0, 1000)
+				textLabel.BackgroundTransparency = 1
+				textLabel.Font = Enum.Font.RobotoMono
+				textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+				textLabel.TextSize = 14
+				textLabel.TextXAlignment = Enum.TextXAlignment.Left
+				textLabel.TextYAlignment = Enum.TextYAlignment.Top
+				textLabel.TextWrapped = true
+				textLabel.Text = ""
+				textLabel.Parent = self.ui.cliOutput
+			end
+			self.cliOutputLabel = self.ui.cliOutput:FindFirstChild("OutputText")
+		end
+		
+		-- Disable ClearTextOnFocus for CLI input
+		if self.ui.cliInput then
+			self.ui.cliInput.ClearTextOnFocus = false
+		end
 	end
 	
 	-- ConfigFrame (Page 1)
@@ -225,6 +280,19 @@ end
 
 -- Setup all callbacks
 function ConfigPanel_Router:SetupCallbacks()
+	-- Tab switching (Navbar)
+	if self.ui.configTab then
+		self.ui.configTab.MouseButton1Click:Connect(function()
+			self:SwitchTab("config")
+		end)
+	end
+	
+	if self.ui.cliTab then
+		self.ui.cliTab.MouseButton1Click:Connect(function()
+			self:SwitchTab("cli")
+		end)
+	end
+	
 	-- Side Frame interface switching
 	if self.ui.giga0Btn then
 		print("[ConfigPanel_Router] Setting up Giga0 button callback")
@@ -319,6 +387,15 @@ function ConfigPanel_Router:SetupCallbacks()
 		end)
 	end
 	
+	-- CLI Input (Enter key for Cisco IOS commands)
+	if self.ui.cliInput then
+		self.ui.cliInput.FocusLost:Connect(function(enterPressed)
+			if enterPressed then
+				self:ExecuteCLICommand()
+			end
+		end)
+	end
+	
 	print("[ConfigPanel_Router] Callbacks setup complete")
 end
 
@@ -341,7 +418,79 @@ function ConfigPanel_Router:PopulateData()
 	-- Update route information
 	self:UpdateRouteInformation()
 	
+	-- CLI Welcome Message (Cisco IOS style)
+	if self.cliOutputLabel then
+		local hostname = config.Hostname or "Router"
+		local welcomeText = string.format([[
+Cisco IOS Software
+(c) SekolahIndonesia. All rights reserved.
+
+%s>]], hostname)
+		
+		self.cliOutputLabel.Text = welcomeText
+	end
+	
 	print("[ConfigPanel_Router] Data populated")
+end
+
+-- Switch tab (Config or CLI)
+function ConfigPanel_Router:SwitchTab(tab: string)
+	self.currentTab = tab
+	
+	if tab == "config" then
+		-- Show config frames, hide CLI
+		if self.ui.configFrame then
+			-- Only show if on page 1
+			self.ui.configFrame.Visible = (self.currentPage == "page1")
+		end
+		if self.ui.configFrame1 then
+			-- Only show if on page 2
+			self.ui.configFrame1.Visible = (self.currentPage == "page2")
+		end
+		if self.ui.configCLI then
+			self.ui.configCLI.Visible = false
+		end
+		
+		-- Highlight Config tab
+		self:HighlightTab(self.ui.configTab, true)
+		self:HighlightTab(self.ui.cliTab, false)
+		
+	else -- cli
+		-- Hide config frames, show CLI
+		if self.ui.configFrame then
+			self.ui.configFrame.Visible = false
+		end
+		if self.ui.configFrame1 then
+			self.ui.configFrame1.Visible = false
+		end
+		if self.ui.configCLI then
+			self.ui.configCLI.Visible = true
+		end
+		
+		-- Highlight CLI tab
+		self:HighlightTab(self.ui.configTab, false)
+		self:HighlightTab(self.ui.cliTab, true)
+	end
+	
+	print("[ConfigPanel_Router] Switched to tab:", tab)
+end
+
+-- Highlight tab (like PC panel)
+function ConfigPanel_Router:HighlightTab(tab, active: boolean)
+	if not tab then return end
+	
+	local targetColor = active and Color3.fromRGB(100, 150, 255) or Color3.fromRGB(50, 50, 50)
+	local targetTransparency = active and 0.3 or 0.7
+	
+	local tween = TweenService:Create(
+		tab,
+		TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			BackgroundColor3 = targetColor,
+			BackgroundTransparency = targetTransparency
+		}
+	)
+	tween:Play()
 end
 
 -- Switch interface (Giga0 or Giga1)
@@ -390,36 +539,32 @@ end
 function ConfigPanel_Router:SwitchPage(page: string)
 	self.currentPage = page
 	
-	if page == "page1" then
-		-- Show ConfigFrame, hide ConfigFrame1
-		if self.ui.configFrame then
-			self.ui.configFrame.Visible = true
+	-- Only show/hide if on config tab
+	if self.currentTab == "config" then
+		if page == "page1" then
+			-- Show ConfigFrame, hide ConfigFrame1
+			if self.ui.configFrame then
+				self.ui.configFrame.Visible = true
+			end
+			if self.ui.configFrame1 then
+				self.ui.configFrame1.Visible = false
+			end
+		else -- page2
+			-- Show ConfigFrame1, hide ConfigFrame
+			if self.ui.configFrame then
+				self.ui.configFrame.Visible = false
+			end
+			if self.ui.configFrame1 then
+				self.ui.configFrame1.Visible = true
+			end
 		end
-		if self.ui.configFrame1 then
-			self.ui.configFrame1.Visible = false
-		end
-		
-		-- Highlight Page1 buttons
-		self:HighlightPageButton(self.ui.page1BtnInFrame, true)
-		self:HighlightPageButton(self.ui.page2BtnInFrame, false)
-		self:HighlightPageButton(self.ui.page1BtnInFrame1, true)
-		self:HighlightPageButton(self.ui.page2BtnInFrame1, false)
-		
-	else -- page2
-		-- Show ConfigFrame1, hide ConfigFrame
-		if self.ui.configFrame then
-			self.ui.configFrame.Visible = false
-		end
-		if self.ui.configFrame1 then
-			self.ui.configFrame1.Visible = true
-		end
-		
-		-- Highlight Page2 buttons
-		self:HighlightPageButton(self.ui.page1BtnInFrame, false)
-		self:HighlightPageButton(self.ui.page2BtnInFrame, true)
-		self:HighlightPageButton(self.ui.page1BtnInFrame1, false)
-		self:HighlightPageButton(self.ui.page2BtnInFrame1, true)
 	end
+	
+	-- Highlight Page buttons (regardless of tab)
+	self:HighlightPageButton(self.ui.page1BtnInFrame, page == "page1")
+	self:HighlightPageButton(self.ui.page2BtnInFrame, page == "page2")
+	self:HighlightPageButton(self.ui.page1BtnInFrame1, page == "page1")
+	self:HighlightPageButton(self.ui.page2BtnInFrame1, page == "page2")
 	
 	print("[ConfigPanel_Router] Switched to page:", page)
 end
@@ -651,6 +796,146 @@ function ConfigPanel_Router:UpdateRouteInformation()
 		if self.ui.networkStatic then self.ui.networkStatic.Text = "N/A" end
 		if self.ui.subnetStatic then self.ui.subnetStatic.Text = "N/A" end
 		if self.ui.staticNextHopVia then self.ui.staticNextHopVia.Text = "N/A" end
+	end
+end
+
+-- Execute CLI command (Cisco IOS style)
+function ConfigPanel_Router:ExecuteCLICommand()
+	if not self.ui.cliInput or not self.cliOutputLabel then
+		return
+	end
+	
+	local command = self.ui.cliInput.Text:match("^%s*(.-)%s*$") -- trim
+	
+	if command == "" then
+		return
+	end
+	
+	-- Get current prompt based on mode (will be more complex with enable/config modes later)
+	local hostname = self.deviceConfig.Hostname or "Router"
+	local prompt = hostname .. ">"
+	
+	-- Append command to output
+	local currentOutput = self.cliOutputLabel.Text
+	local newOutput = currentOutput .. "\n" .. prompt .. " " .. command
+	
+	-- Process command (basic Cisco IOS commands)
+	local result = self:ProcessCiscoCommand(command)
+	newOutput = newOutput .. "\n" .. result
+	
+	-- Add new prompt at the end
+	newOutput = newOutput .. "\n\n" .. prompt .. " "
+	
+	-- Update CLI output
+	self.cliOutputLabel.Text = newOutput
+	
+	-- Auto-resize and scroll
+	local textSize = game:GetService("TextService"):GetTextSize(
+		newOutput,
+		self.cliOutputLabel.TextSize,
+		self.cliOutputLabel.Font,
+		Vector2.new(self.cliOutputLabel.AbsoluteSize.X, math.huge)
+	)
+	self.cliOutputLabel.Size = UDim2.new(1, -10, 0, textSize.Y + 20)
+	self.ui.cliOutput.CanvasSize = UDim2.new(0, 0, 0, textSize.Y + 20)
+	self.ui.cliOutput.CanvasPosition = Vector2.new(0, textSize.Y)
+	
+	-- Clear input
+	self.ui.cliInput.Text = ""
+	
+	print("[ConfigPanel_Router] CLI command executed:", command)
+end
+
+-- Process Cisco IOS commands
+function ConfigPanel_Router:ProcessCiscoCommand(command: string): string
+	command = command:lower():match("^%s*(.-)%s*$") -- trim and lowercase
+	
+	-- Show running-config
+	if command == "show running-config" or command == "show run" then
+		local giga0 = self.deviceConfig.Giga0 or {}
+		local giga1 = self.deviceConfig.Giga1 or {}
+		
+		return string.format([[
+Building configuration...
+
+Current configuration:
+!
+hostname %s
+!
+interface GigabitEthernet0/0
+ ip address %s %s
+ no shutdown
+!
+interface GigabitEthernet0/1
+ ip address %s %s
+ no shutdown
+!
+end]], 
+			self.deviceConfig.Hostname or "Router",
+			giga0.IP or "0.0.0.0", giga0.SubnetMask or "255.255.255.0",
+			giga1.IP or "0.0.0.0", giga1.SubnetMask or "255.255.255.0"
+		)
+	
+	-- Show IP interface brief
+	elseif command == "show ip interface brief" or command == "show ip int brief" then
+		local giga0 = self.deviceConfig.Giga0 or {}
+		local giga1 = self.deviceConfig.Giga1 or {}
+		
+		return string.format([[
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     %-15s YES manual up                    up
+GigabitEthernet0/1     %-15s YES manual up                    up]], 
+			giga0.IP or "unassigned",
+			giga1.IP or "unassigned"
+		)
+	
+	-- Show interfaces
+	elseif command == "show interfaces" or command == "show int" then
+		return [[
+GigabitEthernet0/0 is up, line protocol is up
+  Hardware is Gigabit Ethernet, address is 0000.0c07.ac00
+  MTU 1500 bytes, BW 1000000 Kbit
+
+GigabitEthernet0/1 is up, line protocol is up
+  Hardware is Gigabit Ethernet, address is 0000.0c07.ac01
+  MTU 1500 bytes, BW 1000000 Kbit]]
+	
+	-- Show IP route
+	elseif command == "show ip route" then
+		local giga0 = self.deviceConfig.Giga0 or {}
+		local giga1 = self.deviceConfig.Giga1 or {}
+		local routes = "Codes: C - connected, S - static\n\n"
+		
+		if giga0.IP and giga0.IP ~= "0.0.0.0" then
+			routes = routes .. string.format("C    %s is directly connected, GigabitEthernet0/0\n", giga0.IP)
+		end
+		if giga1.IP and giga1.IP ~= "0.0.0.0" then
+			routes = routes .. string.format("C    %s is directly connected, GigabitEthernet0/1\n", giga1.IP)
+		end
+		
+		-- Show static routes
+		for _, route in ipairs(self.staticRoutes) do
+			routes = routes .. string.format("S    %s/%s via %s\n", 
+				route.Network, route.SubnetMask, route.NextHop)
+		end
+		
+		return routes
+	
+	-- Help
+	elseif command == "?" or command == "help" then
+		return [[
+Available commands:
+  show running-config  - Display running configuration
+  show ip interface brief - Display interface status
+  show interfaces      - Display interface details
+  show ip route        - Display routing table
+  ?                    - Show this help
+  
+Note: This is a simplified Cisco IOS CLI.
+Use Config tab for full configuration.]]
+	
+	else
+		return "% Invalid input detected at '^' marker.\nType '?' for help."
 	end
 end
 
