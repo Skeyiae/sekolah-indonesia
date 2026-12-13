@@ -754,10 +754,18 @@ function ConfigPanel_Router:SaveInterfaceConfig()
 		}
 	}
 	
+	-- Update local deviceConfig first (so UpdateRouteInformation reads new values)
+	if not self.deviceConfig[interfaceKey] then
+		self.deviceConfig[interfaceKey] = {}
+	end
+	self.deviceConfig[interfaceKey].IP = newConfig[interfaceKey].IP
+	self.deviceConfig[interfaceKey].SubnetMask = newConfig[interfaceKey].SubnetMask
+	self.deviceConfig[interfaceKey].Bandwidth = newConfig[interfaceKey].Bandwidth
+	
 	-- Send to server
 	Remotes.UpdateDeviceConfig:FireServer(self.deviceID, newConfig)
 	
-	-- Update route information
+	-- Update route information (now reads from updated deviceConfig)
 	self:UpdateRouteInformation()
 	
 	print("[ConfigPanel_Router] Interface config saved:", interfaceKey, newConfig[interfaceKey].IP)
