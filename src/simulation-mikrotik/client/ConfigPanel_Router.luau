@@ -91,6 +91,11 @@ ConfigPanel_Router.ui = {
 	nextHop2 = nil,
 	closeButton2 = nil,
 	
+	-- Status (like PC)
+	statusFrame = nil,
+	deviceNameInput = nil, -- TextBox for editing hostname
+	statusConnectLabel = nil, -- Running or Not Running
+	
 	-- Close
 	closeBtn = nil,
 }
@@ -272,6 +277,18 @@ function ConfigPanel_Router:FindUIElements()
 		end
 	end
 	
+	-- Status frame (like PC)
+	local statusFrame = panel:FindFirstChild("Status")
+	if statusFrame then
+		self.ui.deviceNameInput = statusFrame:FindFirstChild("DeviceName")
+		self.ui.statusConnectLabel = statusFrame:FindFirstChild("StatusConnect")
+		
+		-- Disable ClearTextOnFocus
+		if self.ui.deviceNameInput then
+			self.ui.deviceNameInput.ClearTextOnFocus = false
+		end
+	end
+	
 	-- Close button
 	self.ui.closeBtn = panel:FindFirstChild("CloseButton")
 	
@@ -380,6 +397,13 @@ function ConfigPanel_Router:SetupCallbacks()
 		end)
 	end
 	
+	-- Device name sync (Status frame)
+	if self.ui.deviceNameInput then
+		self.ui.deviceNameInput:GetPropertyChangedSignal("Text"):Connect(function()
+			self:SyncDeviceName()
+		end)
+	end
+	
 	-- Close panel
 	if self.ui.closeBtn then
 		self.ui.closeBtn.MouseButton1Click:Connect(function()
@@ -409,6 +433,15 @@ function ConfigPanel_Router:PopulateData()
 		self.ui.macAddressLabel.Text = "MAC: " .. mac
 	end
 	
+	-- Set hostname in Status frame
+	local hostname = config.Hostname or "Router"
+	if self.ui.deviceNameInput then
+		self.ui.deviceNameInput.Text = hostname
+	end
+	
+	-- Set status (initially Not Running until power ON)
+	self:UpdateRouterStatus()
+	
 	-- Initialize static routes display (hide initially)
 	self:UpdateStaticRoutesDisplay()
 	
@@ -420,7 +453,6 @@ function ConfigPanel_Router:PopulateData()
 	
 	-- CLI Welcome Message (Cisco IOS style)
 	if self.cliOutputLabel then
-		local hostname = config.Hostname or "Router"
 		local welcomeText = string.format([[
 Cisco IOS Software
 (c) SekolahIndonesia. All rights reserved.
@@ -608,6 +640,9 @@ function ConfigPanel_Router:SetPower(powerOn: boolean)
 	if self.ui.bandwidthInput then self.ui.bandwidthInput.TextEditable = enabled end
 	if self.ui.ipInput then self.ui.ipInput.TextEditable = enabled end
 	if self.ui.subnetInput then self.ui.subnetInput.TextEditable = enabled end
+	
+	-- Update status
+	self:UpdateRouterStatus()
 	
 	print("[ConfigPanel_Router] Power:", powerOn and "ON" or "OFF")
 end
@@ -959,6 +994,35 @@ function ConfigPanel_Router:GenerateMACAddress(): string
 	)
 	
 	return mac
+end
+
+-- Update router status (Running or Not Running)
+function ConfigPanel_Router:UpdateRouterStatus()
+	if not self.ui.statusConnectLabel then
+		return
+	end
+	
+	if self.routerPowerOn then
+		self.ui.statusConnectLabel.Text = "Status: Running"
+	else
+		self.ui.statusConnectLabel.Text = "Status: Not Running"
+	end
+	
+	-- Always white text
+	self.ui.statusConnectLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+end
+
+-- Sync device name from Status input
+function ConfigPanel_Router:SyncDeviceName()
+	if self.ui.deviceNameInput then
+		local newName = self.ui.deviceNameInput.Text
+		self.deviceConfig.Hostname = newName
+		
+		-- Update CLI prompt if needed
+		-- (Will take effect on next command)
+		
+		print("[ConfigPanel_Router] Hostname changed to:", newName)
+	end
 end
 
 -- Show panel
