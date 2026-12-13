@@ -7,6 +7,10 @@ local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
 
+-- Global CLI history storage (persists across panel opens/closes)
+-- Format: { [deviceID] = cliHistoryText }
+local CLIHistoryStorage = {}
+
 local ConfigPanel_PC = {}
 ConfigPanel_PC.panel = nil
 ConfigPanel_PC.deviceID = nil
@@ -366,10 +370,19 @@ function ConfigPanel_PC:PopulateData()
 	-- Update connection status
 	self:UpdateConnectionStatus()
 	
-	-- CLI Welcome Message
+	-- CLI Welcome Message or Restore History
 	if self.ui.cliOutput then
 		local hostname = config.Hostname or "PC-01"
-		local welcomeText = string.format([[
+		
+		-- Check if device has CLI history
+		local cliText = nil
+		if CLIHistoryStorage[self.deviceID] then
+			-- Restore previous CLI history
+			cliText = CLIHistoryStorage[self.deviceID]
+			print("[ConfigPanel_PC] CLI history restored for device:", self.deviceID)
+		else
+			-- Fresh welcome message
+			cliText = string.format([[
 Microsoft Windows [Version 10.0.19044]
 (c) SekolahIndonesia. All rights reserved.
 
@@ -377,29 +390,45 @@ Microsoft Windows [Version 10.0.19044]
 Type 'help' for available commands.
 
 C:\Users\%s>]], hostname, hostname)
+			print("[ConfigPanel_PC] CLI initialized with welcome message")
+		end
 		
 		-- Check if OutputFrame is ScrollingFrame or TextBox
 		if self.ui.cliOutput:IsA("ScrollingFrame") then
-			-- ScrollingFrame: Create TextLabel inside
-			local textLabel = Instance.new("TextLabel")
-			textLabel.Name = "OutputText"
-			textLabel.Size = UDim2.new(1, -10, 0, 1000) -- Auto-height
-			textLabel.BackgroundTransparency = 1
-			textLabel.Font = Enum.Font.RobotoMono
-			textLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
-			textLabel.TextSize = 14
-			textLabel.TextXAlignment = Enum.TextXAlignment.Left
-			textLabel.TextYAlignment = Enum.TextYAlignment.Top
-			textLabel.TextWrapped = true
-			textLabel.Text = welcomeText
-			textLabel.Parent = self.ui.cliOutput
+			-- ScrollingFrame: Create or update TextLabel inside
+			local textLabel = self.ui.cliOutput:FindFirstChild("OutputText")
+			if not textLabel then
+				textLabel = Instance.new("TextLabel")
+				textLabel.Name = "OutputText"
+				textLabel.Size = UDim2.new(1, -10, 0, 1000) -- Auto-height
+				textLabel.BackgroundTransparency = 1
+				textLabel.Font = Enum.Font.RobotoMono
+				textLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+				textLabel.TextSize = 14
+				textLabel.TextXAlignment = Enum.TextXAlignment.Left
+				textLabel.TextYAlignment = Enum.TextYAlignment.Top
+				textLabel.TextWrapped = true
+				textLabel.Parent = self.ui.cliOutput
+			end
+			textLabel.Text = cliText
 			
 			-- Store reference
 			self.cliOutputLabel = textLabel
 			
+			-- Auto-resize and scroll to bottom
+			local textSize = game:GetService("TextService"):GetTextSize(
+				cliText,
+				textLabel.TextSize,
+				textLabel.Font,
+				Vector2.new(textLabel.AbsoluteSize.X, math.huge)
+			)
+			textLabel.Size = UDim2.new(1, -10, 0, textSize.Y + 20)
+			self.ui.cliOutput.CanvasSize = UDim2.new(0, 0, 0, textSize.Y + 20)
+			self.ui.cliOutput.CanvasPosition = Vector2.new(0, textSize.Y)
+			
 		elseif self.ui.cliOutput:IsA("TextBox") then
 			-- TextBox: Set text directly
-			self.ui.cliOutput.Text = welcomeText
+			self.ui.cliOutput.Text = cliText
 			self.ui.cliOutput.TextYAlignment = Enum.TextYAlignment.Top
 		end
 	end
@@ -886,6 +915,20 @@ end
 
 -- Close panel
 function ConfigPanel_PC:Close()
+	-- Save CLI history before closing
+	if self.deviceID then
+		-- Check if ScrollingFrame (use TextLabel) or TextBox
+		if self.cliOutputLabel then
+			-- ScrollingFrame with TextLabel
+			CLIHistoryStorage[self.deviceID] = self.cliOutputLabel.Text
+			print("[ConfigPanel_PC] CLI history saved (ScrollingFrame) for device:", self.deviceID)
+		elseif self.ui.cliOutput and self.ui.cliOutput:IsA("TextBox") then
+			-- TextBox directly
+			CLIHistoryStorage[self.deviceID] = self.ui.cliOutput.Text
+			print("[ConfigPanel_PC] CLI history saved (TextBox) for device:", self.deviceID)
+		end
+	end
+	
 	if self.panel then
 		self.panel.Visible = false
 	end

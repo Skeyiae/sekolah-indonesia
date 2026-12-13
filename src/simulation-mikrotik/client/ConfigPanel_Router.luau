@@ -7,6 +7,10 @@ local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
 
+-- Global CLI history storage (persists across panel opens/closes)
+-- Format: { [deviceID] = cliHistoryText }
+local CLIHistoryStorage = {}
+
 local ConfigPanel_Router = {}
 
 -- Create a new instance for each router device
@@ -476,15 +480,37 @@ function ConfigPanel_Router:PopulateData()
 	-- Update route information
 	self:UpdateRouteInformation()
 	
-	-- CLI Welcome Message (Cisco IOS style)
+	-- CLI Welcome Message or Restore History (Cisco IOS style)
 	if self.cliOutputLabel then
-		local welcomeText = string.format([[
+		-- Check if device has CLI history
+		if CLIHistoryStorage[self.deviceID] then
+			-- Restore previous CLI history
+			self.cliOutputLabel.Text = CLIHistoryStorage[self.deviceID]
+			print("[ConfigPanel_Router] CLI history restored for device:", self.deviceID)
+		else
+			-- Fresh welcome message
+			local welcomeText = string.format([[
 Cisco IOS Software
 (c) SekolahIndonesia. All rights reserved.
 
 %s>]], hostname)
+			
+			self.cliOutputLabel.Text = welcomeText
+			print("[ConfigPanel_Router] CLI initialized with welcome message")
+		end
 		
-		self.cliOutputLabel.Text = welcomeText
+		-- Auto-resize and scroll to bottom
+		if self.ui.cliOutput then
+			local textSize = game:GetService("TextService"):GetTextSize(
+				self.cliOutputLabel.Text,
+				self.cliOutputLabel.TextSize,
+				self.cliOutputLabel.Font,
+				Vector2.new(self.cliOutputLabel.AbsoluteSize.X, math.huge)
+			)
+			self.cliOutputLabel.Size = UDim2.new(1, -10, 0, textSize.Y + 20)
+			self.ui.cliOutput.CanvasSize = UDim2.new(0, 0, 0, textSize.Y + 20)
+			self.ui.cliOutput.CanvasPosition = Vector2.new(0, textSize.Y)
+		end
 	end
 	
 	print("[ConfigPanel_Router] Data populated")
@@ -1102,6 +1128,12 @@ end
 
 -- Close panel
 function ConfigPanel_Router:Close()
+	-- Save CLI history before closing
+	if self.cliOutputLabel and self.deviceID then
+		CLIHistoryStorage[self.deviceID] = self.cliOutputLabel.Text
+		print("[ConfigPanel_Router] CLI history saved for device:", self.deviceID)
+	end
+	
 	if self.panel then
 		self.panel.Visible = false
 	end
