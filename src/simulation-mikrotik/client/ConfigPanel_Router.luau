@@ -8,15 +8,23 @@ local TweenService = game:GetService("TweenService")
 local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
 
 local ConfigPanel_Router = {}
-ConfigPanel_Router.panel = nil
-ConfigPanel_Router.deviceID = nil
-ConfigPanel_Router.deviceConfig = nil
-ConfigPanel_Router.currentInterface = "Giga0" -- "Giga0" or "Giga1"
-ConfigPanel_Router.currentPage = "page1" -- "page1" or "page2"
-ConfigPanel_Router.currentTab = "config" -- "config" or "cli"
-ConfigPanel_Router.routerPowerOn = false
-ConfigPanel_Router.staticRoutes = {} -- {route1, route2}
-ConfigPanel_Router.cliOutputLabel = nil -- Reference to CLI TextLabel in ScrollingFrame
+
+-- Create a new instance for each router device
+function ConfigPanel_Router.new()
+	local self = setmetatable({}, { __index = ConfigPanel_Router })
+	
+	self.panel = nil
+	self.deviceID = nil
+	self.deviceConfig = nil
+	self.currentInterface = "Giga0" -- "Giga0" or "Giga1"
+	self.currentPage = "page1" -- "page1" or "page2"
+	self.currentTab = "config" -- "config" or "cli"
+	self.routerPowerOn = false
+	self.staticRoutes = {} -- {route1, route2}
+	self.cliOutputLabel = nil -- Reference to CLI TextLabel in ScrollingFrame
+	
+	return self
+end
 
 -- UI References
 ConfigPanel_Router.ui = {

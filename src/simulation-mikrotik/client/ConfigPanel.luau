@@ -378,8 +378,8 @@ function ConfigPanel:Create(deviceID, deviceType, config, onSave, onCancel)
 			-- Find panel in cloned UI
 			local panelInClone = clonedUI:FindFirstChild(customPanel.Name)
 			if panelInClone then
-				-- Initialize Router-specific config panel
-				local routerPanel = ConfigPanel_Router
+				-- Initialize Router-specific config panel (create NEW instance per router!)
+				local routerPanel = ConfigPanel_Router.new()
 				routerPanel:Init(panelInClone, deviceID, config)
 				routerPanel:Show()
 				
