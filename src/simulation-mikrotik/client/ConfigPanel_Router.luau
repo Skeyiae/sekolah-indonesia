@@ -427,6 +427,23 @@ end
 function ConfigPanel_Router:PopulateData()
 	local config = self.deviceConfig
 	
+	-- Disable ClearTextOnFocus for all TextBox inputs
+	local inputs = {
+		self.ui.bandwidthInput,
+		self.ui.ipInput,
+		self.ui.subnetInput,
+		self.ui.deviceNameInput,
+		self.ui.nextHopGatewayIP,
+		self.ui.ipInput1,
+		self.ui.subnetInput1,
+	}
+	
+	for _, input in ipairs(inputs) do
+		if input and input:IsA("TextBox") then
+			input.ClearTextOnFocus = false
+		end
+	end
+	
 	-- Generate MAC Address for router
 	if self.ui.macAddressLabel then
 		local mac = self:GenerateMACAddress()
@@ -527,6 +544,12 @@ end
 
 -- Switch interface (Giga0 or Giga1)
 function ConfigPanel_Router:SwitchInterface(interface: string)
+	-- Save current interface config before switching
+	if self.currentInterface then
+		self:SaveCurrentInterfaceToMemory()
+	end
+	
+	-- Switch to new interface
 	self.currentInterface = interface
 	
 	-- Highlight selected interface button
@@ -542,6 +565,23 @@ function ConfigPanel_Router:SwitchInterface(interface: string)
 	self:LoadInterfaceConfig()
 	
 	print("[ConfigPanel_Router] Switched to interface:", interface)
+end
+
+-- Save current interface config to memory (not to server yet)
+function ConfigPanel_Router:SaveCurrentInterfaceToMemory()
+	local interfaceKey = self.currentInterface
+	
+	-- Initialize interface config if not exists
+	if not self.deviceConfig[interfaceKey] then
+		self.deviceConfig[interfaceKey] = {}
+	end
+	
+	-- Save current values from input fields
+	self.deviceConfig[interfaceKey].IP = self.ui.ipInput and self.ui.ipInput.Text or "192.168.1.1"
+	self.deviceConfig[interfaceKey].SubnetMask = self.ui.subnetInput and self.ui.subnetInput.Text or "255.255.255.0"
+	self.deviceConfig[interfaceKey].Bandwidth = self.ui.bandwidthInput and self.ui.bandwidthInput.Text or "1000"
+	
+	print("[ConfigPanel_Router] Saved to memory:", interfaceKey, self.deviceConfig[interfaceKey].IP)
 end
 
 -- Highlight interface button (blue background)
@@ -671,7 +711,17 @@ end
 -- Load interface config from deviceConfig
 function ConfigPanel_Router:LoadInterfaceConfig()
 	local interfaceKey = self.currentInterface
-	local config = self.deviceConfig[interfaceKey] or {}
+	
+	-- Initialize if not exists with default values
+	if not self.deviceConfig[interfaceKey] then
+		self.deviceConfig[interfaceKey] = {
+			IP = interfaceKey == "Giga0" and "192.168.1.1" or "192.168.2.1",
+			SubnetMask = "255.255.255.0",
+			Bandwidth = "1000"
+		}
+	end
+	
+	local config = self.deviceConfig[interfaceKey]
 	
 	if self.ui.ipInput then
 		self.ui.ipInput.Text = config.IP or "192.168.1.1"
@@ -684,6 +734,8 @@ function ConfigPanel_Router:LoadInterfaceConfig()
 	if self.ui.bandwidthInput then
 		self.ui.bandwidthInput.Text = config.Bandwidth or "1000"
 	end
+	
+	print("[ConfigPanel_Router] Loaded config for", interfaceKey, "IP:", config.IP)
 end
 
 -- Save interface config to server
