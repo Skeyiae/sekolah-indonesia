@@ -801,7 +801,7 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 	-- Template size (0.015 scale = 1.5% of parent height)
 	-- Assuming parent is ~600px tall, 0.015 = ~9px, so with spacing we need ~25-30px per row
 	-- But safer to use a fixed offset value since Scale can vary with screen size
-	local rowSpacing = 40 -- Fixed pixel spacing between rows (increased for readability)
+	local rowSpacing = 50 -- Fixed pixel spacing between rows (increased for better readability)
 	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
@@ -909,8 +909,8 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		end
 	end
 	
-	-- Update canvas size (last row Y + spacing + padding)
-	local finalYOffset = templateYOffset + (rowIndex * rowSpacing) + 20
+	-- Update canvas size (last row Y + spacing + minimal padding)
+	local finalYOffset = templateYOffset + (rowIndex * rowSpacing) + 10
 	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, finalYOffset)
 	
 	print("[ConfigPanel_Switch] Port status table updated -", rowIndex, "rows")
