@@ -612,47 +612,63 @@ end
 
 -- Show VLAN dropdown
 function ConfigPanel_Switch:ShowVLANDropdown()
-	-- Create dropdown frame if not exists
-	if not self.ui.dropdownFrame then
-		local dropdown = Instance.new("Frame")
-		dropdown.Name = "VLANDropdownFrame"
-		dropdown.Size = UDim2.new(0, 200, 0, 150) -- Max 5 items * 30px
-		-- Position relative to dropdown button (arrow), not VlanIDDisplay
-		if self.ui.dropdownBtn then
-			dropdown.Position = UDim2.new(
-				0, self.ui.dropdownBtn.AbsolutePosition.X, 
-				0, self.ui.dropdownBtn.AbsolutePosition.Y + self.ui.dropdownBtn.AbsoluteSize.Y + 5
-			)
-		else
-			-- Fallback to VlanIDDisplay if button not found
-			dropdown.Position = UDim2.new(
-				0, self.ui.vlanIDDisplay.AbsolutePosition.X, 
-				0, self.ui.vlanIDDisplay.AbsolutePosition.Y + self.ui.vlanIDDisplay.AbsoluteSize.Y + 5
-			)
-		end
-		dropdown.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-		dropdown.BorderSizePixel = 1
-		dropdown.BorderColor3 = Color3.fromRGB(100, 100, 100)
-		dropdown.ZIndex = 10
-		dropdown.Active = true -- Allow clicks
-		dropdown.Parent = self.panel
-		
-		-- ScrollingFrame for VLAN list
-		local scrollFrame = Instance.new("ScrollingFrame")
-		scrollFrame.Name = "VLANList"
-		scrollFrame.Size = UDim2.new(1, 0, 1, 0)
-		scrollFrame.BackgroundTransparency = 1
-		scrollFrame.ScrollBarThickness = 6
-		scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0) -- Will be calculated
-		scrollFrame.ZIndex = 11 -- Higher than parent
-		scrollFrame.Active = true -- Allow clicks
-		scrollFrame.Parent = dropdown
-		
-		self.ui.dropdownFrame = dropdown
+	-- Destroy old dropdown if exists and recreate (to update position)
+	if self.ui.dropdownFrame then
+		self.ui.dropdownFrame:Destroy()
+		self.ui.dropdownFrame = nil
 	end
 	
-	-- Clear existing items
-	local scrollFrame = self.ui.dropdownFrame:FindFirstChild("VLANList")
+	-- Create dropdown frame with Scale-based positioning
+	local dropdown = Instance.new("Frame")
+	dropdown.Name = "VLANDropdownFrame"
+	dropdown.Size = UDim2.new(0.3, 0, 0.3, 0) -- Scale-based size (30% width, 30% height)
+	
+	-- Position relative to VlanID using Scale
+	-- Get VlanID position in its parent (ConfigInsideFrame)
+	if self.ui.vlanIDDisplay then
+		local vlanPos = self.ui.vlanIDDisplay.Position
+		local vlanSize = self.ui.vlanIDDisplay.Size
+		
+		-- Position dropdown below VlanID
+		dropdown.Position = UDim2.new(
+			vlanPos.X.Scale,
+			vlanPos.X.Offset,
+			vlanPos.Y.Scale + vlanSize.Y.Scale, -- Below VlanID (Y + height)
+			vlanPos.Y.Offset + vlanSize.Y.Offset + 5 -- Add 5px spacing
+		)
+	else
+		-- Fallback position
+		dropdown.Position = UDim2.new(0.1, 0, 0.3, 0)
+	end
+	
+	dropdown.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	dropdown.BorderSizePixel = 1
+	dropdown.BorderColor3 = Color3.fromRGB(100, 100, 100)
+	dropdown.ZIndex = 100 -- Very high ZIndex to ensure visibility
+	dropdown.Active = true -- Allow clicks
+	
+	-- Parent to ConfigFrame (not panel) so it's relative to config area
+	if self.ui.configFrame then
+		dropdown.Parent = self.ui.configFrame
+	else
+		dropdown.Parent = self.panel
+	end
+	
+	-- ScrollingFrame for VLAN list
+	local scrollFrame = Instance.new("ScrollingFrame")
+	scrollFrame.Name = "VLANList"
+	scrollFrame.Size = UDim2.new(1, 0, 1, 0)
+	scrollFrame.BackgroundTransparency = 1
+	scrollFrame.ScrollBarThickness = 6
+	scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0) -- Will be calculated
+	scrollFrame.ZIndex = 101 -- Higher than parent
+	scrollFrame.Active = true -- Allow clicks
+	scrollFrame.Parent = dropdown
+	
+	self.ui.dropdownFrame = dropdown
+	
+	-- Populate dropdown with VLAN buttons
+	local scrollFrame = dropdown:FindFirstChild("VLANList")
 	if scrollFrame then
 		scrollFrame:ClearAllChildren()
 		
@@ -670,7 +686,7 @@ function ConfigPanel_Switch:ShowVLANDropdown()
 			vlanBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 			vlanBtn.Text = string.format("VLAN %d - %s", vlanID, vlanName)
 			vlanBtn.TextXAlignment = Enum.TextXAlignment.Left
-			vlanBtn.ZIndex = 12 -- Even higher for buttons
+			vlanBtn.ZIndex = 102 -- Even higher for buttons
 			vlanBtn.Active = true -- Allow clicks
 			vlanBtn.Parent = scrollFrame
 			
@@ -689,7 +705,7 @@ function ConfigPanel_Switch:ShowVLANDropdown()
 	self.ui.dropdownFrame.Visible = true
 	self.dropdownVisible = true
 	
-	print("[ConfigPanel_Switch] VLAN dropdown shown")
+	print("[ConfigPanel_Switch] VLAN dropdown shown with", #self.vlans, "VLANs")
 end
 
 -- Hide VLAN dropdown
