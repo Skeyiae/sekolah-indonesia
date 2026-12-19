@@ -790,13 +790,18 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 	end
 	
 	-- Get template position (from MacAddress1/Port1/Type1/Vlan1)
-	local templateYPosition = 0
+	-- Template uses Scale-based positioning, so we need to handle both Scale and Offset
+	local templateYScale = 0
+	local templateYOffset = 0
 	if self.ui.macTemplate then
-		templateYPosition = self.ui.macTemplate.Position.Y.Offset
+		templateYScale = self.ui.macTemplate.Position.Y.Scale
+		templateYOffset = self.ui.macTemplate.Position.Y.Offset
 	end
 	
-	-- Use fixed row height for consistent spacing (25px height + 10px spacing = 35px per row)
-	local rowHeight = 35
+	-- Template size (0.015 scale = 1.5% of parent height)
+	-- Assuming parent is ~600px tall, 0.015 = ~9px, so with spacing we need ~25-30px per row
+	-- But safer to use a fixed offset value since Scale can vary with screen size
+	local rowSpacing = 25 -- Fixed pixel spacing between rows
 	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
@@ -813,7 +818,9 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 			local vlanName = self.vlans[portConfig.vlanID] or "Unknown"
 			
 			-- Calculate Y position for this row
-			local yPosition = templateYPosition + ((rowIndex - 1) * rowHeight)
+			-- Use Scale from template + Offset increment for each row
+			local yPositionScale = templateYScale
+			local yPositionOffset = templateYOffset + ((rowIndex - 1) * rowSpacing)
 			
 			-- Create or update row
 			if rowIndex == 1 then
@@ -841,12 +848,12 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 					local macLabel = self.ui.macTemplate:Clone()
 					macLabel.Name = "MacAddress" .. rowIndex
 					macLabel.Text = macAddr
-					-- Keep X position from template, only change Y
+					-- Keep X and Scale from template, increment Y Offset only
 					macLabel.Position = UDim2.new(
 						self.ui.macTemplate.Position.X.Scale,
 						self.ui.macTemplate.Position.X.Offset,
-						0,
-						yPosition
+						yPositionScale,
+						yPositionOffset
 					)
 					macLabel.Visible = true
 					macLabel.Parent = self.ui.statusLink
@@ -860,8 +867,8 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 					portLabel.Position = UDim2.new(
 						self.ui.portTemplate.Position.X.Scale,
 						self.ui.portTemplate.Position.X.Offset,
-						0,
-						yPosition
+						yPositionScale,
+						yPositionOffset
 					)
 					portLabel.Visible = true
 					portLabel.Parent = self.ui.statusLink
@@ -875,8 +882,8 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 					typeLabel.Position = UDim2.new(
 						self.ui.typeTemplate.Position.X.Scale,
 						self.ui.typeTemplate.Position.X.Offset,
-						0,
-						yPosition
+						yPositionScale,
+						yPositionOffset
 					)
 					typeLabel.Visible = true
 					typeLabel.Parent = self.ui.statusLink
@@ -890,8 +897,8 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 					vlanLabel.Position = UDim2.new(
 						self.ui.vlanTemplate.Position.X.Scale,
 						self.ui.vlanTemplate.Position.X.Offset,
-						0,
-						yPosition
+						yPositionScale,
+						yPositionOffset
 					)
 					vlanLabel.Visible = true
 					vlanLabel.Parent = self.ui.statusLink
@@ -902,9 +909,9 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		end
 	end
 	
-	-- Update canvas size (last row Y + row height + padding)
-	local finalYPosition = templateYPosition + (rowIndex * rowHeight) + 20
-	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, finalYPosition)
+	-- Update canvas size (last row Y + spacing + padding)
+	local finalYOffset = templateYOffset + (rowIndex * rowSpacing) + 20
+	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, finalYOffset)
 	
 	print("[ConfigPanel_Switch] Port status table updated -", rowIndex, "rows")
 end
