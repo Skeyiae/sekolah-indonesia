@@ -618,6 +618,9 @@ function ConfigPanel_Switch:ShowVLANDropdown()
 		self.ui.dropdownFrame = nil
 	end
 	
+	-- Reset state
+	self.dropdownVisible = false
+	
 	-- Create dropdown frame with Scale-based positioning
 	local dropdown = Instance.new("Frame")
 	dropdown.Name = "VLANDropdownFrame"
