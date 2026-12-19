@@ -67,11 +67,6 @@ ConfigPanel_Switch.ui = {
 	
 	-- StatusLink (ScrollingFrame)
 	statusLink = nil,
-	-- Template row (will be cloned)
-	macTemplate = nil,
-	portTemplate = nil,
-	typeTemplate = nil,
-	vlanTemplate = nil,
 	
 	-- Status Frame
 	statusFrame = nil,
@@ -228,13 +223,6 @@ function ConfigPanel_Switch:FindUIElements()
 		
 		-- StatusLink (ScrollingFrame with port status table)
 		self.ui.statusLink = self.ui.configFrame:FindFirstChild("StatusLink")
-		if self.ui.statusLink then
-			-- Template elements (row 1)
-			self.ui.macTemplate = self.ui.statusLink:FindFirstChild("MacAddress1")
-			self.ui.portTemplate = self.ui.statusLink:FindFirstChild("Port1")
-			self.ui.typeTemplate = self.ui.statusLink:FindFirstChild("Type1")
-			self.ui.vlanTemplate = self.ui.statusLink:FindFirstChild("Vlan1")
-		end
 	end
 	
 	-- Status Frame
@@ -773,45 +761,19 @@ end
 function ConfigPanel_Switch:UpdatePortStatusTable()
 	if not self.ui.statusLink then return end
 	
-	-- Clear existing rows (except template)
-	for _, child in ipairs(self.ui.statusLink:GetChildren()) do
-		if child.Name:match("MacAddress%d+") and child.Name ~= "MacAddress1" then
-			child:Destroy()
-		end
-		if child.Name:match("Port%d+") and child.Name ~= "Port1" then
-			child:Destroy()
-		end
-		if child.Name:match("Type%d+") and child.Name ~= "Type1" then
-			child:Destroy()
-		end
-		if child.Name:match("Vlan%d+") and child.Name ~= "Vlan1" then
-			child:Destroy()
-		end
-	end
-	
-	-- Get template position (from MacAddress1/Port1/Type1/Vlan1)
-	-- Template uses PURE Scale-based positioning
-	-- Example: Vlan1 = {0.019, 0}, {0.032, 0}
-	--          Vlan2 = {0.019, 0}, {0.055, 0}
-	--          Delta = 0.023 scale (2.3% of parent height per row)
-	local templateYScale = 0
-	local templateYOffset = 0
-	if self.ui.macTemplate then
-		templateYScale = self.ui.macTemplate.Position.Y.Scale
-		templateYOffset = self.ui.macTemplate.Position.Y.Offset
-	end
-	
-	-- Row spacing in Scale (vertical spacing between rows)
-	-- Increased from 0.023 to 0.045 for better readability (4.5% of parent height per row)
-	-- This gives more breathing room between Vlan1, Vlan2, Vlan3, etc.
-	local rowScaleSpacing = 0.045
-	
-	-- Get all ports (Fast0-Fast14)
-	local rowIndex = 1
+	-- Simple approach: GUI already has Vlan1-15, Port1-15, Type1-15, MacAddress1-15
+	-- Just populate the text for each row based on port configs
 	
 	for i = 0, 14 do
 		local portName = "Fast" .. i
 		local portConfig = self.portConfigs[portName]
+		local rowIndex = i + 1 -- Row 1-15 for Fast0-14
+		
+		-- Find UI elements for this row
+		local macLabel = self.ui.statusLink:FindFirstChild("MacAddress" .. rowIndex)
+		local portLabel = self.ui.statusLink:FindFirstChild("Port" .. rowIndex)
+		local typeLabel = self.ui.statusLink:FindFirstChild("Type" .. rowIndex)
+		local vlanLabel = self.ui.statusLink:FindFirstChild("Vlan" .. rowIndex)
 		
 		if portConfig then
 			-- Get MAC address if learned
@@ -820,106 +782,33 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 			-- Get VLAN name
 			local vlanName = self.vlans[portConfig.vlanID] or "Unknown"
 			
-			-- Calculate Y position for this row
-			-- Use Scale-based positioning (increment Scale, keep Offset at 0)
-			local yPositionScale = templateYScale + ((rowIndex - 1) * rowScaleSpacing)
-			local yPositionOffset = templateYOffset -- Keep template offset (usually 0)
-			
-			-- Create or update row
-			if rowIndex == 1 then
-				-- Use template row (row 1)
-				if self.ui.macTemplate then
-					self.ui.macTemplate.Text = macAddr
-					self.ui.macTemplate.Visible = true
-				end
-				if self.ui.portTemplate then
-					self.ui.portTemplate.Text = portName
-					self.ui.portTemplate.Visible = true
-				end
-				if self.ui.typeTemplate then
-					self.ui.typeTemplate.Text = portConfig.mode
-					self.ui.typeTemplate.Visible = true
-				end
-				if self.ui.vlanTemplate then
-					self.ui.vlanTemplate.Text = string.format("%d (%s)", portConfig.vlanID, vlanName)
-					self.ui.vlanTemplate.Visible = true
-				end
-			else
-				-- Clone template for additional rows (row 2+)
-				-- MacAddress column
-				if self.ui.macTemplate then
-					local macLabel = self.ui.macTemplate:Clone()
-					macLabel.Name = "MacAddress" .. rowIndex
-					macLabel.Text = macAddr
-					-- Keep X and Scale from template, increment Y Offset only
-					macLabel.Position = UDim2.new(
-						self.ui.macTemplate.Position.X.Scale,
-						self.ui.macTemplate.Position.X.Offset,
-						yPositionScale,
-						yPositionOffset
-					)
-					macLabel.Visible = true
-					macLabel.Parent = self.ui.statusLink
-				end
-				
-				-- Port column
-				if self.ui.portTemplate then
-					local portLabel = self.ui.portTemplate:Clone()
-					portLabel.Name = "Port" .. rowIndex
-					portLabel.Text = portName
-					portLabel.Position = UDim2.new(
-						self.ui.portTemplate.Position.X.Scale,
-						self.ui.portTemplate.Position.X.Offset,
-						yPositionScale,
-						yPositionOffset
-					)
-					portLabel.Visible = true
-					portLabel.Parent = self.ui.statusLink
-				end
-				
-				-- Type column
-				if self.ui.typeTemplate then
-					local typeLabel = self.ui.typeTemplate:Clone()
-					typeLabel.Name = "Type" .. rowIndex
-					typeLabel.Text = portConfig.mode
-					typeLabel.Position = UDim2.new(
-						self.ui.typeTemplate.Position.X.Scale,
-						self.ui.typeTemplate.Position.X.Offset,
-						yPositionScale,
-						yPositionOffset
-					)
-					typeLabel.Visible = true
-					typeLabel.Parent = self.ui.statusLink
-				end
-				
-				-- VLAN column
-				if self.ui.vlanTemplate then
-					local vlanLabel = self.ui.vlanTemplate:Clone()
-					vlanLabel.Name = "Vlan" .. rowIndex
-					vlanLabel.Text = string.format("%d (%s)", portConfig.vlanID, vlanName)
-					vlanLabel.Position = UDim2.new(
-						self.ui.vlanTemplate.Position.X.Scale,
-						self.ui.vlanTemplate.Position.X.Offset,
-						yPositionScale,
-						yPositionOffset
-					)
-					vlanLabel.Visible = true
-					vlanLabel.Parent = self.ui.statusLink
-				end
+			-- Update text
+			if macLabel then
+				macLabel.Text = macAddr
+				macLabel.Visible = true
 			end
-			
-			rowIndex = rowIndex + 1
+			if portLabel then
+				portLabel.Text = portName
+				portLabel.Visible = true
+			end
+			if typeLabel then
+				typeLabel.Text = portConfig.mode
+				typeLabel.Visible = true
+			end
+			if vlanLabel then
+				vlanLabel.Text = string.format("%d (%s)", portConfig.vlanID, vlanName)
+				vlanLabel.Visible = true
+			end
+		else
+			-- Hide row if no config (shouldn't happen since all ports have default config)
+			if macLabel then macLabel.Visible = false end
+			if portLabel then portLabel.Visible = false end
+			if typeLabel then typeLabel.Visible = false end
+			if vlanLabel then vlanLabel.Visible = false end
 		end
 	end
 	
-	-- Update canvas size (use Scale for height calculation)
-	-- Final Y Scale = template + (rows * spacing)
-	local finalYScale = templateYScale + (rowIndex * rowScaleSpacing)
-	-- Convert to approximate pixel height (assume parent ~600px)
-	local finalYOffset = finalYScale * 600 + 10
-	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, finalYOffset)
-	
-	print("[ConfigPanel_Switch] Port status table updated -", rowIndex, "rows")
+	print("[ConfigPanel_Switch] Port status table updated - 15 rows")
 end
 
 -- Execute CLI command
