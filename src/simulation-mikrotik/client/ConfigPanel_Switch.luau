@@ -801,9 +801,10 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		templateYOffset = self.ui.macTemplate.Position.Y.Offset
 	end
 	
-	-- Row spacing in Scale (0.023 = 2.3% of parent height per row)
-	-- This matches the spacing between Vlan1 (0.032) and Vlan2 (0.055)
-	local rowScaleSpacing = 0.023
+	-- Row spacing in Scale (vertical spacing between rows)
+	-- Increased from 0.023 to 0.045 for better readability (4.5% of parent height per row)
+	-- This gives more breathing room between Vlan1, Vlan2, Vlan3, etc.
+	local rowScaleSpacing = 0.045
 	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
