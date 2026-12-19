@@ -790,7 +790,10 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 	end
 	
 	-- Get template position (from MacAddress1/Port1/Type1/Vlan1)
-	-- Template uses Scale-based positioning, so we need to handle both Scale and Offset
+	-- Template uses PURE Scale-based positioning
+	-- Example: Vlan1 = {0.019, 0}, {0.032, 0}
+	--          Vlan2 = {0.019, 0}, {0.055, 0}
+	--          Delta = 0.023 scale (2.3% of parent height per row)
 	local templateYScale = 0
 	local templateYOffset = 0
 	if self.ui.macTemplate then
@@ -798,10 +801,9 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		templateYOffset = self.ui.macTemplate.Position.Y.Offset
 	end
 	
-	-- Template size (0.015 scale = 1.5% of parent height)
-	-- Assuming parent is ~600px tall, 0.015 = ~9px, so with spacing we need ~25-30px per row
-	-- But safer to use a fixed offset value since Scale can vary with screen size
-	local rowSpacing = 30 -- Fixed pixel spacing between rows (balanced spacing)
+	-- Row spacing in Scale (0.023 = 2.3% of parent height per row)
+	-- This matches the spacing between Vlan1 (0.032) and Vlan2 (0.055)
+	local rowScaleSpacing = 0.023
 	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
@@ -818,9 +820,9 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 			local vlanName = self.vlans[portConfig.vlanID] or "Unknown"
 			
 			-- Calculate Y position for this row
-			-- Use Scale from template + Offset increment for each row
-			local yPositionScale = templateYScale
-			local yPositionOffset = templateYOffset + ((rowIndex - 1) * rowSpacing)
+			-- Use Scale-based positioning (increment Scale, keep Offset at 0)
+			local yPositionScale = templateYScale + ((rowIndex - 1) * rowScaleSpacing)
+			local yPositionOffset = templateYOffset -- Keep template offset (usually 0)
 			
 			-- Create or update row
 			if rowIndex == 1 then
@@ -909,8 +911,11 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		end
 	end
 	
-	-- Update canvas size (last row Y + spacing + minimal padding)
-	local finalYOffset = templateYOffset + (rowIndex * rowSpacing) + 10
+	-- Update canvas size (use Scale for height calculation)
+	-- Final Y Scale = template + (rows * spacing)
+	local finalYScale = templateYScale + (rowIndex * rowScaleSpacing)
+	-- Convert to approximate pixel height (assume parent ~600px)
+	local finalYOffset = finalYScale * 600 + 10
 	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, finalYOffset)
 	
 	print("[ConfigPanel_Switch] Port status table updated -", rowIndex, "rows")
