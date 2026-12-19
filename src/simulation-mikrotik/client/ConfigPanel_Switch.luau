@@ -801,7 +801,7 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 	-- Template size (0.015 scale = 1.5% of parent height)
 	-- Assuming parent is ~600px tall, 0.015 = ~9px, so with spacing we need ~25-30px per row
 	-- But safer to use a fixed offset value since Scale can vary with screen size
-	local rowSpacing = 25 -- Fixed pixel spacing between rows
+	local rowSpacing = 40 -- Fixed pixel spacing between rows (increased for readability)
 	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
