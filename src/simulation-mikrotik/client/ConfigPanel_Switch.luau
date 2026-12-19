@@ -789,9 +789,20 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		end
 	end
 	
+	-- Get template position (from MacAddress1/Port1/Type1/Vlan1)
+	local templateYPosition = 0
+	if self.ui.macTemplate then
+		templateYPosition = self.ui.macTemplate.Position.Y.Offset
+	end
+	
+	-- Get row height (use template size or default 25px)
+	local rowHeight = 30
+	if self.ui.macTemplate then
+		rowHeight = self.ui.macTemplate.Size.Y.Offset + 5 -- Add 5px spacing
+	end
+	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
-	local yOffset = 50 -- Start below headers
 	
 	for i = 0, 14 do
 		local portName = "Fast" .. i
@@ -804,9 +815,12 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 			-- Get VLAN name
 			local vlanName = self.vlans[portConfig.vlanID] or "Unknown"
 			
+			-- Calculate Y position for this row
+			local yPosition = templateYPosition + ((rowIndex - 1) * rowHeight)
+			
 			-- Create or update row
 			if rowIndex == 1 then
-				-- Use template row
+				-- Use template row (row 1)
 				if self.ui.macTemplate then
 					self.ui.macTemplate.Text = macAddr
 					self.ui.macTemplate.Visible = true
@@ -824,53 +838,78 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 					self.ui.vlanTemplate.Visible = true
 				end
 			else
-				-- Clone template for additional rows
+				-- Clone template for additional rows (row 2+)
+				-- MacAddress column
 				if self.ui.macTemplate then
 					local macLabel = self.ui.macTemplate:Clone()
 					macLabel.Name = "MacAddress" .. rowIndex
 					macLabel.Text = macAddr
-					macLabel.Position = UDim2.new(self.ui.macTemplate.Position.X.Scale, self.ui.macTemplate.Position.X.Offset, 0, yOffset)
+					-- Keep X position from template, only change Y
+					macLabel.Position = UDim2.new(
+						self.ui.macTemplate.Position.X.Scale,
+						self.ui.macTemplate.Position.X.Offset,
+						0,
+						yPosition
+					)
 					macLabel.Visible = true
 					macLabel.Parent = self.ui.statusLink
 				end
 				
+				-- Port column
 				if self.ui.portTemplate then
 					local portLabel = self.ui.portTemplate:Clone()
 					portLabel.Name = "Port" .. rowIndex
 					portLabel.Text = portName
-					portLabel.Position = UDim2.new(self.ui.portTemplate.Position.X.Scale, self.ui.portTemplate.Position.X.Offset, 0, yOffset)
+					portLabel.Position = UDim2.new(
+						self.ui.portTemplate.Position.X.Scale,
+						self.ui.portTemplate.Position.X.Offset,
+						0,
+						yPosition
+					)
 					portLabel.Visible = true
 					portLabel.Parent = self.ui.statusLink
 				end
 				
+				-- Type column
 				if self.ui.typeTemplate then
 					local typeLabel = self.ui.typeTemplate:Clone()
 					typeLabel.Name = "Type" .. rowIndex
 					typeLabel.Text = portConfig.mode
-					typeLabel.Position = UDim2.new(self.ui.typeTemplate.Position.X.Scale, self.ui.typeTemplate.Position.X.Offset, 0, yOffset)
+					typeLabel.Position = UDim2.new(
+						self.ui.typeTemplate.Position.X.Scale,
+						self.ui.typeTemplate.Position.X.Offset,
+						0,
+						yPosition
+					)
 					typeLabel.Visible = true
 					typeLabel.Parent = self.ui.statusLink
 				end
 				
+				-- VLAN column
 				if self.ui.vlanTemplate then
 					local vlanLabel = self.ui.vlanTemplate:Clone()
 					vlanLabel.Name = "Vlan" .. rowIndex
 					vlanLabel.Text = string.format("%d (%s)", portConfig.vlanID, vlanName)
-					vlanLabel.Position = UDim2.new(self.ui.vlanTemplate.Position.X.Scale, self.ui.vlanTemplate.Position.X.Offset, 0, yOffset)
+					vlanLabel.Position = UDim2.new(
+						self.ui.vlanTemplate.Position.X.Scale,
+						self.ui.vlanTemplate.Position.X.Offset,
+						0,
+						yPosition
+					)
 					vlanLabel.Visible = true
 					vlanLabel.Parent = self.ui.statusLink
 				end
 			end
 			
 			rowIndex = rowIndex + 1
-			yOffset = yOffset + 30 -- Row spacing
 		end
 	end
 	
-	-- Update canvas size
-	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, yOffset + 20)
+	-- Update canvas size (last row Y + row height + padding)
+	local finalYPosition = templateYPosition + (rowIndex * rowHeight) + 20
+	self.ui.statusLink.CanvasSize = UDim2.new(0, 0, 0, finalYPosition)
 	
-	print("[ConfigPanel_Switch] Port status table updated")
+	print("[ConfigPanel_Switch] Port status table updated -", rowIndex, "rows")
 end
 
 -- Execute CLI command
