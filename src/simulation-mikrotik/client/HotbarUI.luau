@@ -95,8 +95,13 @@ local function SetupButton(button, slotNumber, deviceType)
 		end
 	end)
 	
-	-- Click handler
+	-- Click handler (support both PC and Mobile)
 	button.MouseButton1Click:Connect(function()
+		HotbarUI:SelectSlot(slotNumber)
+	end)
+	
+	-- Mobile/Touch support
+	button.Activated:Connect(function()
 		HotbarUI:SelectSlot(slotNumber)
 	end)
 end

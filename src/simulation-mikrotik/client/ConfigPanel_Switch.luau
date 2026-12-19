@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.NetworkRemotes)
+local UIHelper = require(script.Parent.UIHelper)
 
 -- Global CLI history storage (persists across panel opens/closes)
 local CLIHistoryStorage = {}
@@ -246,67 +247,67 @@ end
 function ConfigPanel_Switch:SetupCallbacks()
 	-- Tab switching
 	if self.ui.configTab then
-		self.ui.configTab.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.configTab, function()
 			self:SwitchTab("config")
 		end)
 	end
 	
 	if self.ui.cliTab then
-		self.ui.cliTab.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.cliTab, function()
 			self:SwitchTab("cli")
 		end)
 	end
 	
 	-- Port buttons (Fast0-Fast14)
 	for portName, portBtn in pairs(self.ui.portButtons) do
-		portBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(portBtn, function()
 			self:SwitchInterface(portName)
 		end)
 	end
 	
 	-- Mode buttons (Access/Trunk)
 	if self.ui.accessBtn then
-		self.ui.accessBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.accessBtn, function()
 			self:SetMode("access")
 		end)
 	end
 	
 	if self.ui.trunkBtn then
-		self.ui.trunkBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.trunkBtn, function()
 			self:SetMode("trunk")
 		end)
 	end
 	
 	-- Status buttons (Up/Shutdown)
 	if self.ui.upBtn then
-		self.ui.upBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.upBtn, function()
 			self:SetStatus("up")
 		end)
 	end
 	
 	if self.ui.shutdownBtn then
-		self.ui.shutdownBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.shutdownBtn, function()
 			self:SetStatus("shutdown")
 		end)
 	end
 	
 	-- Dropdown button (VLAN selector)
 	if self.ui.dropdownBtn then
-		self.ui.dropdownBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.dropdownBtn, function()
 			self:ToggleVLANDropdown()
 		end)
 	end
 	
 	-- Save & Apply
 	if self.ui.saveApplyBtn then
-		self.ui.saveApplyBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.saveApplyBtn, function()
 			self:SavePortConfig()
 		end)
 	end
 	
 	-- Add VLAN button
 	if self.ui.addVlanBtn then
-		self.ui.addVlanBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.addVlanBtn, function()
 			self:AddVLAN()
 		end)
 	end
@@ -320,7 +321,7 @@ function ConfigPanel_Switch:SetupCallbacks()
 	
 	-- Close button
 	if self.ui.closeBtn then
-		self.ui.closeBtn.MouseButton1Click:Connect(function()
+		UIHelper.ConnectButton(self.ui.closeBtn, function()
 			self:Close()
 		end)
 	end
@@ -642,8 +643,8 @@ function ConfigPanel_Switch:ShowVLANDropdown()
 			vlanBtn.TextXAlignment = Enum.TextXAlignment.Left
 			vlanBtn.Parent = scrollFrame
 			
-			-- Click callback
-			vlanBtn.MouseButton1Click:Connect(function()
+			-- Click callback (mobile + desktop support)
+			UIHelper.ConnectButton(vlanBtn, function()
 				self:SelectVLAN(vlanID)
 			end)
 			

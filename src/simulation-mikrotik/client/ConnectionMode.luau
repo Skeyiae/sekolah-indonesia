@@ -151,7 +151,13 @@ local function CreatePortSelectionUI(deviceID: string, deviceType: string, devic
 		-- TODO: Check if port is in use and gray it out
 		-- This would require querying the server for port availability
 		
+		-- PC/Desktop click handler
 		button.MouseButton1Click:Connect(function()
+			ConnectionMode:OnPortSelected(deviceID, port, deviceType, deviceModel)
+		end)
+		
+		-- Mobile/Touch support
+		button.Activated:Connect(function()
 			ConnectionMode:OnPortSelected(deviceID, port, deviceType, deviceModel)
 		end)
 	end
@@ -168,7 +174,13 @@ local function CreatePortSelectionUI(deviceID: string, deviceType: string, devic
 	cancelButton.Text = "Cancel"
 	cancelButton.Parent = frame
 	
+	-- PC/Desktop click handler
 	cancelButton.MouseButton1Click:Connect(function()
+		ConnectionMode:CancelConnectionMode()
+	end)
+	
+	-- Mobile/Touch support
+	cancelButton.Activated:Connect(function()
 		ConnectionMode:CancelConnectionMode()
 	end)
 	
@@ -237,8 +249,13 @@ function ConnectionMode:OnPortSelected(deviceID: string, portNumber: number, dev
 			self.currentCableType
 		)
 		
-		-- Exit connection mode
-		self:CancelConnectionMode()
+		-- Reset to selecting first device (keep cable mode active - persistent!)
+		self.state = "selecting_first"
+		self.firstDeviceID = nil
+		self.firstPortNumber = nil
+		UpdateHint("Connection created! Select first device for next cable")
+		
+		print("[ConnectionMode] Connection created - staying in cable mode for next connection")
 	end
 end
 
