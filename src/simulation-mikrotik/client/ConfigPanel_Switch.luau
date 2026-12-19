@@ -795,11 +795,8 @@ function ConfigPanel_Switch:UpdatePortStatusTable()
 		templateYPosition = self.ui.macTemplate.Position.Y.Offset
 	end
 	
-	-- Get row height (use template size or default 25px)
-	local rowHeight = 30
-	if self.ui.macTemplate then
-		rowHeight = self.ui.macTemplate.Size.Y.Offset + 5 -- Add 5px spacing
-	end
+	-- Use fixed row height for consistent spacing (25px height + 10px spacing = 35px per row)
+	local rowHeight = 35
 	
 	-- Get all ports (Fast0-Fast14)
 	local rowIndex = 1
